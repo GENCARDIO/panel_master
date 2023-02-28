@@ -1,0 +1,14 @@
+version: '3.7'
+services:
+  panel_master:
+      build: .
+      ports:
+        - 8000:8000
+      volumes:
+        - .:/app
+        - /home/bdelolmo/PANELS_DB/:/app/panels_db
+        - /home/bdelolmo/PANELS_DB/data:/app/data
+      environment:
+        FLASK_ENV: development
+        APP_PORT: "8000"
+        FLASK_RUN_HOST: "172.16.78.81:8000"

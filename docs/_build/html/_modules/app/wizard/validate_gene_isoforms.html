@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>app.wizard.validate_gene_isoforms &mdash; Gene_Panel_Manager  documentation</title>
+      <link rel="stylesheet" href="../../../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../../../_static/css/theme.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="../../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../../../" id="documentation_options" src="../../../_static/documentation_options.js"></script>
+        <script src="../../../_static/jquery.js"></script>
+        <script src="../../../_static/underscore.js"></script>
+        <script src="../../../_static/doctools.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+            <a href="../../../index.html" class="icon icon-home"> Gene_Panel_Manager
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../modules.html">Gene_Panel_Manager</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">Gene_Panel_Manager</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home"></a> &raquo;</li>
+          <li><a href="../../index.html">Module code</a> &raquo;</li>
+          <li><a href="../../app.html">app</a> &raquo;</li>
+      <li>app.wizard.validate_gene_isoforms</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for app.wizard.validate_gene_isoforms</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">sys</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">defaultdict</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Flask</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">request</span><span class="p">,</span> <span class="n">jsonify</span><span class="p">,</span> <span class="n">render_template</span><span class="p">,</span> <span class="n">url_for</span><span class="p">,</span> <span class="n">redirect</span><span class="p">,</span> <span class="n">flash</span><span class="p">,</span> <span class="n">make_response</span>
+<span class="kn">from</span> <span class="nn">flask_sqlalchemy</span> <span class="kn">import</span> <span class="n">SQLAlchemy</span>
+<span class="kn">from</span> <span class="nn">app.models</span> <span class="kn">import</span> <span class="n">Panel</span><span class="p">,</span> <span class="n">TranscriptModels</span>
+
+<div class="viewcode-block" id="validate_gene_isoforms"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.validate_gene_isoforms.validate_gene_isoforms">[docs]</a><span class="k">def</span> <span class="nf">validate_gene_isoforms</span><span class="p">(</span><span class="n">gene_list</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Given a list of genes and isoforms in the following format:</span>
+<span class="sd">            GENE1;ISOFORM1</span>
+<span class="sd">            GENE1:ISOFORM2</span>
+<span class="sd">        Validate that each gene-isoform pair is correct.</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="c1"># The first step is to iterate throught the gene list and populate</span>
+    <span class="c1"># the following dict with gene symbols as keys and a list of isoforms as values</span>
+    <span class="n">input_genes_isoforms</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">gene_list</span><span class="p">:</span>
+        <span class="c1"># Each row is expected to be formatted as GENE1;ISOFORM1(optional);ISOFORM2(optional)</span>
+        <span class="n">tmp</span> <span class="o">=</span> <span class="n">gene</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;;&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">gene</span>    <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">isoform</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">input_genes_isoforms</span><span class="p">:</span>
+                <span class="n">input_genes_isoforms</span><span class="p">[</span><span class="n">gene</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="n">input_genes_isoforms</span><span class="p">[</span><span class="n">gene</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">isoform</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">input_genes_isoforms</span><span class="p">:</span>
+                <span class="n">input_genes_isoforms</span><span class="p">[</span><span class="n">gene</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">errors_dict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;genes&#39;</span>   <span class="p">:</span> <span class="p">[],</span>
+        <span class="s1">&#39;isoforms&#39;</span><span class="p">:</span> <span class="p">[]</span>
+    <span class="p">}</span>
+
+    <span class="k">for</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">input_genes_isoforms</span><span class="p">:</span>
+        <span class="n">gene_transcripts</span> <span class="o">=</span> <span class="n">TranscriptModels</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Gene_symbol</span><span class="o">=</span><span class="n">gene</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">gene_transcripts</span><span class="p">:</span>
+            <span class="n">errors_dict</span><span class="p">[</span><span class="s1">&#39;genes&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gene</span><span class="p">)</span>
+            <span class="k">continue</span>
+
+        <span class="c1"># Get all ENST and RefSeq id&#39;s that are associated with the input gene</span>
+        <span class="n">enst_list</span>   <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">refseq_list</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">gene_transcripts</span><span class="p">:</span>
+            <span class="n">refseq_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">Refseq_cds_complete</span><span class="p">)</span>
+            <span class="n">refseq_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">Mane_select</span><span class="p">)</span>
+            <span class="n">refseq_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">Mane_plus_clinical</span><span class="p">)</span>
+
+            <span class="n">enst_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">Enst_id</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">isoform</span> <span class="ow">in</span> <span class="n">input_genes_isoforms</span><span class="p">[</span><span class="n">gene</span><span class="p">]:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">isoform</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">refseq_list</span><span class="p">))</span>
+            <span class="n">found_refseq</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">isoform</span> <span class="ow">in</span> <span class="n">x</span><span class="p">,</span> <span class="n">refseq_list</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">found_ensembl</span><span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">isoform</span> <span class="ow">in</span> <span class="n">x</span><span class="p">,</span> <span class="n">enst_list</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">found_refseq</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">found_ensembl</span><span class="p">:</span>
+                <span class="n">errors_dict</span><span class="p">[</span><span class="s1">&#39;isoforms&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">isoform</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">input_genes_isoforms</span><span class="p">,</span> <span class="n">errors_dict</span></div>
+
+<div class="viewcode-block" id="validate_gene_isoforms2"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.validate_gene_isoforms.validate_gene_isoforms2">[docs]</a><span class="k">def</span> <span class="nf">validate_gene_isoforms2</span><span class="p">(</span><span class="n">gene_list</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Deprecated</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="c1"># The first step is to iterate throught the gene list and populate</span>
+    <span class="c1"># the following dict with gene symbols as keys and a list of isoforms as values</span>
+    <span class="n">input_genes_isoforms</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">gene_list</span><span class="p">:</span>
+        <span class="c1"># Each row is expected to be formatted as GENE1;ISOFORM1(optional);ISOFORM2(optional)</span>
+        <span class="n">tmp</span> <span class="o">=</span> <span class="n">gene</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;;&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">gene</span>    <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">isoform</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">input_genes_isoforms</span><span class="p">:</span>
+                <span class="n">input_genes_isoforms</span><span class="p">[</span><span class="n">gene</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="n">input_genes_isoforms</span><span class="p">[</span><span class="n">gene</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">isoform</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">input_genes_isoforms</span><span class="p">:</span>
+                <span class="n">input_genes_isoforms</span><span class="p">[</span><span class="n">gene</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="c1"># Join gene names in a string separated by comma</span>
+    <span class="n">genes_str</span> <span class="o">=</span> <span class="s1">&#39;,&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">input_genes_isoforms</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+
+    <span class="c1"># Now request for gene isoform availability using ensembl&#39;s biomart</span>
+    <span class="n">client</span> <span class="o">=</span> <span class="n">BiomartClient</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="s2">&quot;hsapiens_gene_ensembl&quot;</span><span class="p">,</span>
+                           <span class="n">genome_version</span><span class="o">=</span><span class="s2">&quot;hg19&quot;</span><span class="p">)</span>
+    <span class="n">biomart_data</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">query_gene_name</span><span class="p">(</span><span class="n">genes_str</span><span class="p">)</span>
+
+    <span class="c1"># Errors may arise when a gene or an isoform are not found (e.g. due to a type)</span>
+    <span class="c1"># We will report errors by categories: genes and isoforms.</span>
+    <span class="n">errors_dict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;genes&#39;</span>   <span class="p">:</span> <span class="p">[],</span>
+        <span class="s1">&#39;isoforms&#39;</span><span class="p">:</span> <span class="p">[]</span>
+    <span class="p">}</span>
+    <span class="k">for</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">input_genes_isoforms</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">gene</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">biomart_data</span><span class="p">:</span>
+            <span class="n">errors_dict</span><span class="p">[</span><span class="s1">&#39;genes&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gene</span><span class="p">)</span>
+            <span class="k">continue</span>
+
+        <span class="c1"># Get all ENST and RefSeq id&#39;s that are associated with the input gene</span>
+        <span class="n">enst_list</span>   <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">refseq_list</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">biomart_data</span><span class="p">[</span><span class="n">gene</span><span class="p">]:</span>
+            <span class="n">refseq_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s1">&#39;refseq_id&#39;</span><span class="p">])</span>
+            <span class="n">enst_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s1">&#39;enst_id&#39;</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">isoform</span> <span class="ow">in</span> <span class="n">input_genes_isoforms</span><span class="p">[</span><span class="n">gene</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">isoform</span> <span class="ow">in</span> <span class="n">refseq_list</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">isoform</span> <span class="ow">in</span> <span class="n">enst_list</span><span class="p">:</span>
+                <span class="n">errors_dict</span><span class="p">[</span><span class="s1">&#39;isoforms&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">isoform</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">input_genes_isoforms</span><span class="p">,</span> <span class="n">errors_dict</span></div>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2022, GENCARDIO.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

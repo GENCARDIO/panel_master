@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>app.api.api &mdash; Gene_Panel_Manager  documentation</title>
+      <link rel="stylesheet" href="../../../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../../../_static/css/theme.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="../../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../../../" id="documentation_options" src="../../../_static/documentation_options.js"></script>
+        <script src="../../../_static/jquery.js"></script>
+        <script src="../../../_static/underscore.js"></script>
+        <script src="../../../_static/doctools.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+            <a href="../../../index.html" class="icon icon-home"> Gene_Panel_Manager
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../modules.html">Gene_Panel_Manager</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">Gene_Panel_Manager</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home"></a> &raquo;</li>
+          <li><a href="../../index.html">Module code</a> &raquo;</li>
+          <li><a href="../../app.html">app</a> &raquo;</li>
+      <li>app.api.api</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for app.api.api</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span> <span class="nn">requests</span>
+<span class="kn">import</span> <span class="nn">json</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Flask</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">request</span><span class="p">,</span> <span class="n">jsonify</span><span class="p">,</span> <span class="n">make_response</span>
+<span class="kn">from</span> <span class="nn">flask_restful</span> <span class="kn">import</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">Api</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Blueprint</span>
+<span class="kn">from</span> <span class="nn">app.models</span> <span class="kn">import</span> <span class="n">db</span><span class="p">,</span> <span class="n">Panel</span><span class="p">,</span> <span class="n">TranscriptModels</span>
+
+<span class="n">api_bp</span> <span class="o">=</span> <span class="n">Blueprint</span><span class="p">(</span><span class="s1">&#39;api_bp&#39;</span><span class="p">,</span> <span class="vm">__name__</span><span class="p">)</span>
+
+<div class="viewcode-block" id="delete_panel"><a class="viewcode-back" href="../../../app.api.html#app.api.api.delete_panel">[docs]</a><span class="nd">@api_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/api/gene_panels/&lt;panel_name&gt;/delete_panel&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;DELETE&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">delete_panel</span><span class="p">(</span><span class="n">panel_name</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Delete a panel</span>
+
+<span class="sd">        ..http:get:: /api/gene_panels/delete_panel</span>
+
+<span class="sd">        *** Example request ***</span>
+<span class="sd">        ..sourcecode:: http</span>
+<span class="sd">            GET /api/gene_panels/&lt;panel_name&gt;/delete_panel HTTP/1.1</span>
+<span class="sd">            Host: 172.19.1.80:5800</span>
+<span class="sd">            Accept: application/json, text/javascript</span>
+
+<span class="sd">        *** Example response ***</span>
+<span class="sd">        ..sourcecode:: http</span>
+<span class="sd">            HTTP/1.1 200 OK</span>
+<span class="sd">            Content-type: text/javascript</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;success&#39;</span><span class="p">:</span> <span class="s1">&#39;&#39;</span> <span class="p">,</span>
+        <span class="s1">&#39;errors&#39;</span> <span class="p">:</span> <span class="s1">&#39;&#39;</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;DELETE&quot;</span><span class="p">:</span>
+        <span class="n">panel_name</span>    <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>
+        <span class="c1"># panel_version = request.form[&#39;panel_version&#39;]</span>
+        <span class="n">panel</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="c1"># panel = Panel.query.filter_by(Panel_id=panel_name)\</span>
+        <span class="c1">#     .filter_by(Panel_version=panel_version).first()</span>
+        <span class="k">if</span> <span class="n">panel</span><span class="p">:</span>
+            <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">panel</span><span class="p">)</span>
+            <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+            <span class="n">info</span><span class="p">[</span><span class="s1">&#39;success&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;S&#39;ha eliminat correctament el panell </span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">panel_name</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span><span class="n">jsonify</span><span class="p">(</span><span class="n">info</span><span class="p">),</span> <span class="mi">200</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">info</span><span class="p">[</span><span class="s1">&#39;errors&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;No s&#39;ha pogut eliminar el panell </span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">panel_name</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span><span class="n">jsonify</span><span class="p">(</span><span class="n">info</span><span class="p">),</span> <span class="mi">200</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="gene_panels"><a class="viewcode-back" href="../../../app.api.html#app.api.api.gene_panels">[docs]</a><span class="nd">@api_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/api/gene_panels/show_all&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">gene_panels</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Get all available gene panels</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">panels</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">panels</span><span class="o">=</span><span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">serialize</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">panels</span><span class="p">])</span></div>
+
+<div class="viewcode-block" id="analysis_rois"><a class="viewcode-back" href="../../../app.api.html#app.api.api.analysis_rois">[docs]</a><span class="nd">@api_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/api/gene_panels/&lt;panel_name&gt;/analysis_rois&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">analysis_rois</span><span class="p">(</span><span class="n">panel_name</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Get analysis rois with associated genomic features and analysis elements</span>
+<span class="sd">            for an specified gene panel</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;GET&quot;</span><span class="p">:</span>
+        <span class="n">panel_name</span> <span class="o">=</span> <span class="n">panel_name</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">panel_name</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span> <span class="n">jsonify</span><span class="p">(</span><span class="s2">&quot;Missing param_name parameter&quot;</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span>
+        <span class="n">pobj</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="n">analysis_json</span> <span class="o">=</span> <span class="n">pobj</span><span class="o">.</span><span class="n">Analysis_json</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">analysis_json</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">jf</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">data</span><span class="p">),</span><span class="mi">200</span>
+    <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span> <span class="n">jsonify</span><span class="p">(</span><span class="s2">&quot;Invalid method&quot;</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="panel_sel"><a class="viewcode-back" href="../../../app.api.html#app.api.api.panel_sel">[docs]</a><span class="nd">@api_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/panel_sel&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">panel_sel</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Get selected genomic features overlapping an specified gene panel</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;GET&quot;</span><span class="p">:</span>
+        <span class="n">panel_name</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;panel_name&#39;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">panel_name</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span> <span class="n">jsonify</span><span class="p">(</span><span class="s2">&quot;Missing param_name parameter&quot;</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span>
+        <span class="n">pobj</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="n">analysis_json</span> <span class="o">=</span> <span class="n">pobj</span><span class="o">.</span><span class="n">Analysis_json</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">analysis_json</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">jf</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">data</span><span class="p">),</span><span class="mi">200</span>
+    <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span> <span class="n">jsonify</span><span class="p">(</span><span class="s2">&quot;Invalid method&quot;</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="panel_all_gene_structure"><a class="viewcode-back" href="../../../app.api.html#app.api.api.panel_all_gene_structure">[docs]</a><span class="nd">@api_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/api/gene_panels/&lt;panel_name&gt;/panel_all_gene_structure&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">panel_all_gene_structure</span><span class="p">(</span><span class="n">panel_name</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Get all genomic features overlapping an specified gene panel</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">pobj</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+    <span class="n">features_json</span> <span class="o">=</span> <span class="n">pobj</span><span class="o">.</span><span class="n">Features_json</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">features_json</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">jf</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">data</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="panel_genes"><a class="viewcode-back" href="../../../app.api.html#app.api.api.panel_genes">[docs]</a><span class="nd">@api_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/api/gene_panels/&lt;panel_name&gt;/genes&#39;</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">panel_genes</span><span class="p">(</span><span class="n">panel_name</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;GET&quot;</span><span class="p">:</span>
+
+        <span class="n">panel_name</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;panel_name&#39;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">panel_name</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span> <span class="n">jsonify</span><span class="p">(</span><span class="s2">&quot;Missing param_name parameter&quot;</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span>
+
+        <span class="n">pobj</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="n">analysis_json</span> <span class="o">=</span> <span class="n">pobj</span><span class="o">.</span><span class="n">Analysis_json</span>
+
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">analysis_json</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">jf</span><span class="p">)</span>
+
+
+
+        <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">data</span><span class="p">),</span><span class="mi">200</span>
+    <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span> <span class="n">jsonify</span><span class="p">(</span><span class="s2">&quot;Invalid method&quot;</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="panel_qc_criteria"><a class="viewcode-back" href="../../../app.api.html#app.api.api.panel_qc_criteria">[docs]</a><span class="nd">@api_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/api/gene_panels/&lt;panel_name&gt;/qc_criteria&#39;</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">panel_qc_criteria</span><span class="p">(</span><span class="n">panel_name</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Get NGS QC minimum criteria for an specified gene panel</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;GET&quot;</span><span class="p">:</span>
+
+        <span class="n">pobj</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="n">qc_json</span> <span class="o">=</span> <span class="n">pobj</span><span class="o">.</span><span class="n">Qc_json</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">qc_json</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">jf</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">data</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="gtex_transcript_expression"><a class="viewcode-back" href="../../../app.api.html#app.api.api.gtex_transcript_expression">[docs]</a><span class="nd">@api_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/api/gtex/expression/&lt;gene_name&gt;/&lt;transcript_id&gt;&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">gtex_transcript_expression</span><span class="p">(</span><span class="n">gene_name</span><span class="p">,</span> <span class="n">transcript_id</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">      GTEX v7 transcript expression endpoint</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">base_transcript_id</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^(.*?)\.&quot;</span><span class="p">,</span> <span class="n">transcript_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+        <span class="n">base_transcript_id</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="c1"># Step1. Extract gene identifiers available from gtex</span>
+    <span class="n">server</span> <span class="o">=</span> <span class="s2">&quot;https://gtexportal.org&quot;</span>
+    <span class="n">ext</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;/rest/v1/reference/gene?geneId=</span><span class="si">{}</span><span class="s2">&amp;gencodeVersion=v19&amp;genomeBuild=GRCh37</span><span class="si">%2F</span><span class="s2">hg19&amp;pageSize=250&amp;format=json&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">gene_name</span><span class="p">)</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">server</span><span class="o">+</span><span class="n">ext</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span> <span class="s2">&quot;Content-Type&quot;</span> <span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">})</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="n">decoded</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+    <span class="n">gene_id</span> <span class="o">=</span> <span class="n">decoded</span><span class="p">[</span><span class="s1">&#39;gene&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s1">&#39;gencodeId&#39;</span><span class="p">]</span>
+
+    <span class="c1"># Step2. transcript expression</span>
+    <span class="n">ext</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;/rest/v1/expression/medianTranscriptExpression?datasetId=gtex_v7&amp;gencodeId=</span><span class="si">{}</span><span class="s2">&amp;format=json&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">gene_id</span><span class="p">)</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">server</span><span class="o">+</span><span class="n">ext</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span> <span class="s2">&quot;Content-Type&quot;</span> <span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">})</span>
+    <span class="n">r</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="n">decoded</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+    <span class="n">transcript_expression</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">decoded</span><span class="p">[</span><span class="s1">&#39;medianTranscriptExpression&#39;</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="n">base_transcript_id</span> <span class="ow">in</span> <span class="n">item</span><span class="p">[</span><span class="s1">&#39;transcriptId&#39;</span><span class="p">]:</span>
+            <span class="n">transcript_expression</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+
+    <span class="n">transcript_expression_sorted</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">transcript_expression</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="n">d</span><span class="p">[</span><span class="s1">&#39;tissueSiteDetailId&#39;</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">transcript_expression_sorted</span><span class="p">)</span></div>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2022, GENCARDIO.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,207 @@
+\begin{sphinxtheindex}
+\let\bigletter\sphinxstyleindexlettergroup
+\let\spxpagem \sphinxstyleindexpagemain
+\let\spxentry \sphinxstyleindexentry
+\let\spxextra \sphinxstyleindexextra
+
+  \bigletter A
+  \item \spxentry{Analysis\_bed}\spxextra{app.models.Panel attribute}, \hyperpage{3}
+  \item \spxentry{Analysis\_json}\spxextra{app.models.Panel attribute}, \hyperpage{3}
+  \item \spxentry{analysis\_rois()}\spxextra{in module app.api.api}, \hyperpage{1}
+  \item \spxentry{annotate\_accessible\_genes()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{annotate\_capture\_regions()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{annotate\_close\_genes()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{annotation\_results()}\spxextra{in module app.wizard.gene\_panels}, \hyperpage{2}
+  \item \spxentry{app}
+    \subitem \spxentry{module}, \hyperpage{5}
+  \item \spxentry{app.api}
+    \subitem \spxentry{module}, \hyperpage{2}
+  \item \spxentry{app.api.api}
+    \subitem \spxentry{module}, \hyperpage{1}
+  \item \spxentry{app.models}
+    \subitem \spxentry{module}, \hyperpage{3}
+  \item \spxentry{app.wizard}
+    \subitem \spxentry{module}, \hyperpage{3}
+  \item \spxentry{app.wizard.gene\_panels}
+    \subitem \spxentry{module}, \hyperpage{2}
+  \item \spxentry{app.wizard.utils}
+    \subitem \spxentry{module}, \hyperpage{3}
+  \item \spxentry{app.wizard.validate\_gene\_isoforms}
+    \subitem \spxentry{module}, \hyperpage{3}
+
+  \indexspace
+  \bigletter B
+  \item \spxentry{bed\_to\_dict()}\spxextra{in module app.wizard.utils}, \hyperpage{3}
+
+  \indexspace
+  \bigletter C
+  \item \spxentry{config}
+    \subitem \spxentry{module}, \hyperpage{5}
+  \item \spxentry{Config}\spxextra{class in config}, \hyperpage{5}
+  \item \spxentry{configure\_analysis\_regions()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{constitute\_analysis\_content()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{create\_analysis\_bed()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{create\_app()}\spxextra{in module app}, \hyperpage{5}
+
+  \indexspace
+  \bigletter D
+  \item \spxentry{DB\_NAME}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{DEBUG}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{delete\_panel()}\spxextra{in module app.api.api}, \hyperpage{1}
+  \item \spxentry{DevelopmentConfig}\spxextra{class in config}, \hyperpage{6}
+
+  \indexspace
+  \bigletter E
+  \item \spxentry{ENSEMBL\_GRCH37}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{ENSEMBL\_GRCH38}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{Ensp\_id}\spxextra{app.models.TranscriptModels attribute}, \hyperpage{4}
+  \item \spxentry{Enst\_id}\spxextra{app.models.TranscriptModels attribute}, \hyperpage{4}
+
+  \indexspace
+  \bigletter F
+  \item \spxentry{Features\_json}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+
+  \indexspace
+  \bigletter G
+  \item \spxentry{GENCODE\_ALL\_FEATURES\_HG19}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{GENCODE\_ONLY\_GENES\_HG19}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{gene\_panels()}\spxextra{in module app.api.api}, \hyperpage{1}
+  \item \spxentry{Gene\_symbol}\spxextra{app.models.TranscriptModels attribute}, \hyperpage{4}
+  \item \spxentry{Genome\_version}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{get\_ensembl\_refseq()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{get\_exon\_overlap()}\spxextra{in module app.wizard.gene\_panels}, \hyperpage{2}
+  \item \spxentry{get\_gene\_features()}\spxextra{in module app.wizard.gene\_panels}, \hyperpage{2}
+  \item \spxentry{get\_overlapping\_genes()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{gtex\_transcript\_expression()}\spxextra{in module app.api.api}, \hyperpage{1}
+
+  \indexspace
+  \bigletter H
+  \item \spxentry{HG19\_CHROMOSOMES}\spxextra{config.Config attribute}, \hyperpage{5}
+
+  \indexspace
+  \bigletter I
+  \item \spxentry{Id}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{Id}\spxextra{app.models.TranscriptModels attribute}, \hyperpage{4}
+
+  \indexspace
+  \bigletter L
+  \item \spxentry{Last\_modified}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{Lrg\_id}\spxextra{app.models.TranscriptModels attribute}, \hyperpage{4}
+  \item \spxentry{Lrg\_transcript}\spxextra{app.models.TranscriptModels attribute}, \hyperpage{4}
+  \item \spxentry{LRG\_TRANSCRIPTS}\spxextra{config.Config attribute}, \hyperpage{5}
+
+  \indexspace
+  \bigletter M
+  \item \spxentry{MANE\_GRCH37}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{MANE\_GRCH38}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{MANE\_HG19}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{Mane\_plus\_clinical}\spxextra{app.models.TranscriptModels attribute}, 
+		\hyperpage{4}
+  \item \spxentry{Mane\_select}\spxextra{app.models.TranscriptModels attribute}, \hyperpage{4}
+  \item \spxentry{MAX\_INPUT\_FILESIZE}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{merge\_bed()}\spxextra{in module app.wizard.utils}, \hyperpage{3}
+  \item \spxentry{module}
+    \subitem \spxentry{app}, \hyperpage{5}
+    \subitem \spxentry{app.api}, \hyperpage{2}
+    \subitem \spxentry{app.api.api}, \hyperpage{1}
+    \subitem \spxentry{app.models}, \hyperpage{3}
+    \subitem \spxentry{app.wizard}, \hyperpage{3}
+    \subitem \spxentry{app.wizard.gene\_panels}, \hyperpage{2}
+    \subitem \spxentry{app.wizard.utils}, \hyperpage{3}
+    \subitem \spxentry{app.wizard.validate\_gene\_isoforms}, \hyperpage{3}
+    \subitem \spxentry{config}, \hyperpage{5}
+    \subitem \spxentry{run}, \hyperpage{6}
+
+  \indexspace
+  \bigletter N
+  \item \spxentry{new\_panel()}\spxextra{in module app.wizard.gene\_panels}, \hyperpage{2}
+
+  \indexspace
+  \bigletter P
+  \item \spxentry{Panel}\spxextra{class in app.models}, \hyperpage{3}
+  \item \spxentry{panel\_all\_gene\_structure()}\spxextra{in module app.api.api}, \hyperpage{1}
+  \item \spxentry{panel\_analysis\_genes()}\spxextra{in module app.api.api}, \hyperpage{1}
+  \item \spxentry{Panel\_capture\_bed}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{Panel\_ext1\_id}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{Panel\_ext2\_id}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{Panel\_id}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{panel\_qc\_criteria()}\spxextra{in module app.api.api}, \hyperpage{1}
+  \item \spxentry{panel\_register()}\spxextra{in module app.wizard.gene\_panels}, \hyperpage{2}
+  \item \spxentry{panel\_sel()}\spxextra{in module app.api.api}, \hyperpage{1}
+  \item \spxentry{panel\_summary()}\spxextra{in module app.wizard.gene\_panels}, \hyperpage{2}
+  \item \spxentry{Panel\_summary\_json}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{Panel\_version}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{parse\_gff\_info()}\spxextra{in module app.wizard.utils}, \hyperpage{3}
+  \item \spxentry{ProductionConfig}\spxextra{class in config}, \hyperpage{6}
+  \item \spxentry{PUBLIC\_DIR}\spxextra{config.Config attribute}, \hyperpage{5}
+
+  \indexspace
+  \bigletter Q
+  \item \spxentry{QC\_json}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+
+  \indexspace
+  \bigletter R
+  \item \spxentry{read\_lrg\_isoforms()}\spxextra{in module app.wizard.gene\_panels}, \hyperpage{2}
+  \item \spxentry{read\_mane\_isoforms()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{Refseq\_cds\_complete}\spxextra{app.models.TranscriptModels attribute}, 
+		\hyperpage{4}
+  \item \spxentry{Refseq\_protein\_id}\spxextra{app.models.TranscriptModels attribute}, 
+		\hyperpage{4}
+  \item \spxentry{remove\_non\_captured\_genes()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{resume\_and\_move\_to\_main()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{Roi\_json}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{run}
+    \subitem \spxentry{module}, \hyperpage{6}
+
+  \indexspace
+  \bigletter S
+  \item \spxentry{save\_panel\_configuration()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{SECRET\_KEY}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{Sel\_json}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+  \item \spxentry{serialize()}\spxextra{app.models.Panel method}, \hyperpage{4}
+  \item \spxentry{show\_panel\_configuration()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{2}
+  \item \spxentry{show\_panels()}\spxextra{in module app.wizard.gene\_panels}, \hyperpage{2}
+  \item \spxentry{sort\_bed()}\spxextra{in module app.wizard.utils}, \hyperpage{3}
+  \item \spxentry{SQLALCHEMY\_BINDS}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{SQLALCHEMY\_DATABASE\_URI}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{STATIC\_URL\_PATH}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{summarize\_capture\_regions()}\spxextra{in module app.wizard.gene\_panels}, 
+		\hyperpage{3}
+
+  \indexspace
+  \bigletter T
+  \item \spxentry{TEMPLATES\_AUTO\_RELOAD}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{TESTING}\spxextra{config.Config attribute}, \hyperpage{5}
+  \item \spxentry{TranscriptModels}\spxextra{class in app.models}, \hyperpage{4}
+
+  \indexspace
+  \bigletter U
+  \item \spxentry{UPLOADS}\spxextra{config.Config attribute}, \hyperpage{6}
+
+  \indexspace
+  \bigletter V
+  \item \spxentry{validate\_gene\_isoforms()}\spxextra{in module app.wizard.validate\_gene\_isoforms}, 
+		\hyperpage{3}
+  \item \spxentry{validate\_gene\_isoforms2()}\spxextra{in module app.wizard.validate\_gene\_isoforms}, 
+		\hyperpage{3}
+  \item \spxentry{Variant\_analysis}\spxextra{app.models.Panel attribute}, \hyperpage{4}
+
+  \indexspace
+  \bigletter W
+  \item \spxentry{WORKING\_DIRECTORY}\spxextra{config.Config attribute}, \hyperpage{6}
+  \item \spxentry{WTF\_CSRF\_SECRET\_KEY}\spxextra{config.Config attribute}, \hyperpage{6}
+
+\end{sphinxtheindex}

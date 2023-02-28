@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>app.wizard package &mdash; Gene_Panel_Manager  documentation</title>
+      <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js"></script>
+        <script src="_static/jquery.js"></script>
+        <script src="_static/underscore.js"></script>
+        <script src="_static/doctools.js"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="config module" href="config.html" />
+    <link rel="prev" title="app.api package" href="app.api.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+            <a href="index.html" class="icon icon-home"> Gene_Panel_Manager
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="modules.html">Gene_Panel_Manager</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="app.html">app package</a><ul class="current">
+<li class="toctree-l3 current"><a class="reference internal" href="app.html#subpackages">Subpackages</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="app.api.html">app.api package</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">app.wizard package</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="app.html#submodules">Submodules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="app.html#module-app.models">app.models module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="app.html#module-app">Module contents</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="config.html">config module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="run.html">run module</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Gene_Panel_Manager</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home"></a> &raquo;</li>
+          <li><a href="modules.html">Gene_Panel_Manager</a> &raquo;</li>
+          <li><a href="app.html">app package</a> &raquo;</li>
+      <li>app.wizard package</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/app.wizard.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="app-wizard-package">
+<h1>app.wizard package<a class="headerlink" href="#app-wizard-package" title="Permalink to this headline"></a></h1>
+<section id="submodules">
+<h2>Submodules<a class="headerlink" href="#submodules" title="Permalink to this headline"></a></h2>
+</section>
+<section id="module-app.wizard.gene_panels">
+<span id="app-wizard-gene-panels-module"></span><h2>app.wizard.gene_panels module<a class="headerlink" href="#module-app.wizard.gene_panels" title="Permalink to this headline"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.annotate_accessible_genes">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">annotate_accessible_genes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capture_bed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gencode_genes_gff</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gencode_all_gff</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ann_options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#annotate_accessible_genes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.annotate_accessible_genes" title="Permalink to this definition"></a></dt>
+<dd><p>BED is 0-based (chr 0 100)
+GFF3 is 1-based (chr 1 100)</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.annotate_capture_regions">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">annotate_capture_regions</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#annotate_capture_regions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.annotate_capture_regions" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.annotate_close_genes">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">annotate_close_genes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_bed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gencode_genes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">genome_chromosomes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ann_options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#annotate_close_genes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.annotate_close_genes" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.annotation_results">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">annotation_results</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#annotation_results"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.annotation_results" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.configure_analysis_regions">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">configure_analysis_regions</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#configure_analysis_regions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.configure_analysis_regions" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.constitute_analysis_content">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">constitute_analysis_content</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#constitute_analysis_content"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.constitute_analysis_content" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.create_analysis_bed">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">create_analysis_bed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sel_json</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#create_analysis_bed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.create_analysis_bed" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.get_ensembl_refseq">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">get_ensembl_refseq</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gencode_refseq</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#get_ensembl_refseq"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.get_ensembl_refseq" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.get_exon_overlap">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">get_exon_overlap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">exon_start</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exon_end</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_start</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_end</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#get_exon_overlap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.get_exon_overlap" title="Permalink to this definition"></a></dt>
+<dd><p>Calculate the overlap (in %) between a target region and an exon</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.get_gene_features">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">get_gene_features</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">target_genes_bed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gencode_features_gff</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ann_options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#get_gene_features"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.get_gene_features" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.get_overlapping_genes">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">get_overlapping_genes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capture_bed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gencode_genes_gff</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ann_options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#get_overlapping_genes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.get_overlapping_genes" title="Permalink to this definition"></a></dt>
+<dd><p>Get gene identifiers (ENSG) that overlap each captured region.
+Filter genes and isoforms if ann_options is enabled</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.new_panel">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">new_panel</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#new_panel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.new_panel" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.panel_register">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">panel_register</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#panel_register"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.panel_register" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.panel_summary">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">panel_summary</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#panel_summary"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.panel_summary" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.read_lrg_isoforms">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">read_lrg_isoforms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lrg_txt</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#read_lrg_isoforms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.read_lrg_isoforms" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.read_mane_isoforms">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">read_mane_isoforms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mane_gff</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#read_mane_isoforms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.read_mane_isoforms" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.remove_non_captured_genes">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">remove_non_captured_genes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gene_dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#remove_non_captured_genes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.remove_non_captured_genes" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.resume_and_move_to_main">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">resume_and_move_to_main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#resume_and_move_to_main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.resume_and_move_to_main" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.save_panel_configuration">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">save_panel_configuration</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#save_panel_configuration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.save_panel_configuration" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.show_panel_configuration">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">show_panel_configuration</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#show_panel_configuration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.show_panel_configuration" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.show_panels">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">show_panels</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#show_panels"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.show_panels" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.gene_panels.summarize_capture_regions">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.gene_panels.</span></span><span class="sig-name descname"><span class="pre">summarize_capture_regions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bed_file</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/gene_panels.html#summarize_capture_regions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.gene_panels.summarize_capture_regions" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+</section>
+<section id="module-app.wizard.utils">
+<span id="app-wizard-utils-module"></span><h2>app.wizard.utils module<a class="headerlink" href="#module-app.wizard.utils" title="Permalink to this headline"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.utils.bed_to_dict">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.utils.</span></span><span class="sig-name descname"><span class="pre">bed_to_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bed</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/utils.html#bed_to_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.utils.bed_to_dict" title="Permalink to this definition"></a></dt>
+<dd><p>Read a bed file and return a dictionary</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>bed</strong> (<em>str</em>) – input bed file</p>
+</dd>
+<dt class="field-even">Return dict bed_dict</dt>
+<dd class="field-even"><p>bed dictionary</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.utils.merge_bed">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.utils.</span></span><span class="sig-name descname"><span class="pre">merge_bed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bed</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/utils.html#merge_bed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.utils.merge_bed" title="Permalink to this definition"></a></dt>
+<dd><p>Merge an input bed</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>bed</strong> (<em>str</em>) – input bed file</p>
+</dd>
+<dt class="field-even">Return str merged_bed</dt>
+<dd class="field-even"><p>merged bed file</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.utils.parse_gff_info">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.utils.</span></span><span class="sig-name descname"><span class="pre">parse_gff_info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sep</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info_field</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/utils.html#parse_gff_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.utils.parse_gff_info" title="Permalink to this definition"></a></dt>
+<dd><p>Parse info field from GFF3 format</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>info_field</strong> (<em>str</em>) – info field to be parsed</p>
+</dd>
+<dt class="field-even">Return dict info_dict</dt>
+<dd class="field-even"><p>dictionary with field names as keys and field values as values</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.utils.sort_bed">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.utils.</span></span><span class="sig-name descname"><span class="pre">sort_bed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bed</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/utils.html#sort_bed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.utils.sort_bed" title="Permalink to this definition"></a></dt>
+<dd><p>Sort an input bed file by coordinates</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>bed</strong> (<em>str</em>) – input bed file</p>
+</dd>
+<dt class="field-even">Return str sorted_bed</dt>
+<dd class="field-even"><p>sorted bed file</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-app.wizard.validate_gene_isoforms">
+<span id="app-wizard-validate-gene-isoforms-module"></span><h2>app.wizard.validate_gene_isoforms module<a class="headerlink" href="#module-app.wizard.validate_gene_isoforms" title="Permalink to this headline"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.validate_gene_isoforms.validate_gene_isoforms">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.validate_gene_isoforms.</span></span><span class="sig-name descname"><span class="pre">validate_gene_isoforms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gene_list</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/validate_gene_isoforms.html#validate_gene_isoforms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.validate_gene_isoforms.validate_gene_isoforms" title="Permalink to this definition"></a></dt>
+<dd><dl class="simple">
+<dt>Given a list of genes and isoforms in the following format:</dt><dd><p>GENE1;ISOFORM1
+GENE1:ISOFORM2</p>
+</dd>
+</dl>
+<p>Validate that each gene-isoform pair is correct.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="app.wizard.validate_gene_isoforms.validate_gene_isoforms2">
+<span class="sig-prename descclassname"><span class="pre">app.wizard.validate_gene_isoforms.</span></span><span class="sig-name descname"><span class="pre">validate_gene_isoforms2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gene_list</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/app/wizard/validate_gene_isoforms.html#validate_gene_isoforms2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#app.wizard.validate_gene_isoforms.validate_gene_isoforms2" title="Permalink to this definition"></a></dt>
+<dd><p>Deprecated</p>
+</dd></dl>
+
+</section>
+<section id="module-app.wizard">
+<span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-app.wizard" title="Permalink to this headline"></a></h2>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="app.api.html" class="btn btn-neutral float-left" title="app.api package" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="config.html" class="btn btn-neutral float-right" title="config module" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2022, GENCARDIO.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

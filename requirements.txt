@@ -1,0 +1,11 @@
+config==0.5.1
+Flask==2.2.2
+Flask_PyMongo==2.3.0
+flask_restx==1.0.3
+Flask_SQLAlchemy==3.0.2
+Flask_WTF==1.0.1
+numpy==1.24.1
+pybedtools==0.9
+pysam==0.20.0
+requests==2.25.1
+Werkzeug==2.2.2

@@ -1,0 +1,9 @@
+*.swp
+*.save
+.cache
+.env
+.venv
+__pycache__/
+panels_db/
+venv
+app/wizard/resources

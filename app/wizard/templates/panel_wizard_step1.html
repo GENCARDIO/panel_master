@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block body %}
+<!-- Modal to track progress towards an action -->
+<div class="modal fade" id="progress_modal_annotation" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-dialog-centered text-center" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5><b>Anotant regions de captura...</b></h5>
+        </div>
+        <div class="modal-body">
+          <div class="spinner">
+            <div class="rect1"></div>
+            <div class="rect2"></div>
+            <div class="rect3"></div>
+            <div class="rect4"></div>
+            <div class="rect5"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+      </div>
+    </div>
+</div>
+
+<div class="container-fluid rounded" style="margin-top:10px;background-color:white;width:65%">
+  <div class="stepper-wrapper" style="margin:0 auto;width:65%;">
+    <div class="stepper-item completed">
+      <div class="step-counter">1</div>
+      <div class="step-name inactive">Nou panell</div>
+    </div>
+    <div class="stepper-item current">
+      <div class="step-counter">2</div>
+      <div class="step-name active">Anotació Genòmica</div>
+    </div>
+
+    <div class="stepper-item">
+      <div class="step-counter">3</div>
+      <div class="step-name inactive">Selecció Gen-Isoforma</div>
+    </div>
+    <div class="stepper-item">
+      <div class="step-counter">4</div>
+      <div class="step-name inactive">Regions d'anàlisi</div>
+    </div>
+    <div class="stepper-item">
+      <div class="step-counter">5</div>
+      <div class="step-name inactive">Finalitza</div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-center">
+  <div class="container-fluid rounded" style="margin-top:20px;margin-bottom:25px;background-color:white; width:60%">
+    <div class="container mt-3" style="width:90%; margin:0 auto;">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+          {% for category,message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              <span>{{ message }}</span>
+              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                  <span aria-hidden="true">&times;</span>
+              </button>
+              <br>
+          </div>
+          {% endfor %}
+      {% endif %}
+      {% endwith %}
+    </div>
+    <div class="card card-body border-0 mt-1" style="font-size:15px;margin:0 auto;width:90%;background-color:rgb(248, 248, 248);">
+     <form  method="POST" enctype="multipart/form-data" id="form_annotate">
+      <h2 class="card-title">{{ panel_summary_dict['panel_name'] }}</h2>
+      <hr style="margin:4px;">
+      <div class="row">
+        <div class="col-8">
+          <div class="form-group row">
+            <div class="col-5">
+              <div class="row">
+                  <div class="col-5">
+                    <label for="panel_name"><b>Nom:</b></label>
+                  </div>
+                  <div class="col-7">
+                    <div class="input-group mb-3 form-inline">
+                        <input type="text"  name="panel_name" class="form-control-plaintext p-0" value="{{ panel_summary_dict['panel_name'] }}" placeholder="{{ panel_summary_dict['panel_name'] }}" readonly>
+                    </div>
+                  </div>
+              </div>
+              <div class="row">
+                  <div class="col-5">
+                    <label for="panel_ext1_id"><b>ID extern 1:</b></label>
+                  </div>
+                  <div class="col-7">
+                    <div class="input-group mb-3 form-inline">
+                        <input type="text"  name="panel_ext1_id" class="form-control-plaintext p-0"  value="{{ panel_summary_dict['panel_ext1_id'] }}" placeholder="{{ panel_summary_dict['panel_ext1_id'] }}" readonly>
+                    </div>
+                  </div>
+              </div>
+              <div class="row">
+                  <div class="col-5">
+                    <label for="panel_ext2_id"><b>ID extern 2:</b></label>
+                  </div>
+                  <div class="col-7">
+                    <div class="input-group mb-3">
+                        <input type="text" name="panel_ext2_id" class="form-control-plaintext p-0" value="{{ panel_summary_dict['panel_ext2_id'] }}" placeholder="{{ panel_summary_dict['panel_ext2_id'] }}" readonly>
+                    </div>
+                  </div>
+              </div>
+              <div class="row">
+                <div class="col-5">
+                  <label for="panel_version"><b>Versió:</b></label>
+                </div>
+                <div class="col-7">
+                  <div class="input-group mb-3">
+                      <input type="text" name="panel_version" class="form-control-plaintext p-0" value="{{ panel_summary_dict['panel_version'] }}" placeholder="{{ panel_summary_dict['panel_version'] }}" readonly>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="col-7">
+              <div class="row">
+                <div class="col-7">
+                  <label for="n_regions"><b>Regions capturades:</b></label>
+                </div>
+                <div class="col-5">
+                  <input type="text" class="form-control-plaintext p-0" name="n_regions" id="n_regions" readonly value="{{ panel_summary_dict['n_regions'] }}">
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-7">
+                  <label for="panel_size"><b>Mida Total (kb):</b></label>
+                </div>
+                <div class="col-5">
+                  <input type="text" class="form-control-plaintext p-0" name="panel_size" id="panel_size" readonly value="{{ panel_summary_dict['panel_size'] }}">
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-7">
+                  <label for="mean_target_size"><b>Mida mitja target (bp):</b></label>
+                </div>
+
+                <div class="col-5">
+                  <input type="text" class="form-control-plaintext p-0" name="mean_target_size" id="mean_target_size" readonly value="{{ panel_summary_dict['mean_target_size'] }}">
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-7">
+                  <label for="min_target_size"><b>Mida mínima target (bp):</b></label>
+                </div>
+
+                <div class="col-5">
+                  <input type="text" class="form-control-plaintext p-0" name="min_target_size" id="min_target_size" readonly value="{{ panel_summary_dict['min_target_size'] }}">
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-7">
+                  <label for="max_target_size"><b>Mida màxima target (bp):</b></label>
+                </div>
+                <div class="col-5">
+                  <input type="text" class="form-control-plaintext p-0" name="max_target_size" id="max_target_size" readonly value="{{ panel_summary_dict['max_target_size'] }}">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-4">
+        </div>
+      </div>
+      <hr style="margin:0px;">
+      <div id ="genome_assembly" >
+        <div class="row mt-2">
+          <div class="col-4">
+            <div style="margin-bottom:10px;"><b>Versió genoma</b></div>
+            <div class="custom-control custom-radio">
+              <input class="custom-control-input" type="radio" name="genome_version" id="hg19" value="GRCh37/hg19" checked>
+              <label class="custom-control-label" for="hg19">
+                GRCh37/hg19
+              </label>
+            </div>
+            <div class="custom-control custom-radio">
+              <input class="custom-control-input" type="radio" name="genome_version" id="hg38" value="GRCh38/hg38">
+              <label class="custom-control-label" for="hg38">
+                GRCh38/hg38
+              </label>
+            </div>
+          </div>
+
+          <div class="col-8">
+            <div style="margin-bottom:10px;"><b>Introdueix Gen, isoforma</b></div>
+            <div class="input-group mb-1">
+              <textarea type="text" style="min-height:90px;" name="genes_text" class="form-control" placeholder="Exemple:&#10;SCN5A&#10;SCN10A;NM_89784" id="genes_text"></textarea>
+            </div>
+            <div class="input-group mb-3">
+              <div class="custom-file">
+                <input type="file" name="genes_file" class="custom-file-input" id="genes_file" lang="ca">
+                <label class="custom-file-label" id="genes_file" for="">O penja un arxiu txt amb els gens i isoformes</label>
+              </div>
+            </div>
+
+            <div class="" style="display:none;" id="gene_errors">
+              <button type="button" class="btn btn-danger btn-sm" id="modal_gene_button" data-toggle="modal" data-target="#modal_gene_errors">
+                Veure errors
+              </button>
+              <div class="modal fade" id="modal_gene_errors" tabindex="-1" role="dialog" aria-labelledby="modal_gene_errors_label" aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <p><i class="fas fa-exclamation-triangle"></i> Errors en la introducció de gens i isoformes</p>
+                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                      </button>
+                    </div>
+                    <div class="modal-body" id="list_gene_errors">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <hr>
+      <div id ="exonic_regions">
+        <div class="row">
+          <div class="col-4">
+            <div style=";"><b>Gens</b></div>
+              <!-- <i><b>Gens:</b></i> -->
+                <div class="custom-control custom-checkbox custom-control">
+                  <input type="checkbox" class="custom-control-input" name="protein_coding" value="1" id="protein_coding" checked>
+                  <label class="custom-control-label" for="protein_coding">
+                      Gens codificants
+                  </label>
+                </div>
+                <div class="custom-control custom-checkbox custom-control">
+                  <input type="checkbox" class="custom-control-input" name="lnc_rna" value="1" id="lnc_rna">
+                  <label class="custom-control-label" for="lnc_rna">
+                      lncRNA
+                  </label>
+                </div>
+                <div class="custom-control custom-checkbox custom-control">
+                  <input type="checkbox" class="custom-control-input" name="pseudogenes" value="1" id="pseudogenes" >
+                  <label class="custom-control-label" for="pseudogenes">
+                      Pseudogens
+                  </label>
+                </div>
+                <!-- <div class="custom-control custom-checkbox custom-control">
+                  <input type="checkbox" class="custom-control-input" name="intergenic_regions" value="1" id="intergenic_regions">
+                  <label class="custom-control-label" for="intergenic_regions">
+                    Regions intergèniques
+                  </label>
+                </div> -->
+          </div>
+          <div class="col-4">
+            <div class="custom-control custom-checkbox custom-control">
+              <b>Exons:</b>
+                <div class="custom-control custom-checkbox custom-control">
+                  <input type="checkbox" class="custom-control-input" name="cds" value="1" id="cds" checked>
+                  <label class="custom-control-label" for="cds">
+                      CDS
+                  </label>
+                </div>
+            </div>
+            <div class="custom-control custom-checkbox custom-control mb-2">
+                <div class="custom-control custom-checkbox custom-control">
+                  <input type="checkbox" class="custom-control-input" name="utr" value="1" id="utr">
+                  <label class="custom-control-label" for="utr">
+                      UTRs
+                  </label>
+                </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="custom-control custom-checkbox custom-control">
+              <b>Altres:</b>
+              <div class="custom-control custom-checkbox custom-control">
+                <input type="checkbox" class="custom-control-input" name="mane" value="1" id="mane" checked>
+                <label class="custom-control-label" for="mane">
+                    Marca isoformes MANE
+                </label>
+              </div>
+              <div class="custom-control custom-checkbox custom-control">
+                <input type="checkbox" class="custom-control-input" name="close_genes" value="1" id="close_genes" checked>
+                <label class="custom-control-label" for="close_genes">
+                    Anota gens propers
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row mt-3">
+          <div class="col-4">
+            <b>Grups de sondes</b>
+            <div class="custom-control custom-checkbox custom-control">
+              <input type="checkbox" class="custom-control-input" name="cnv_probes" value="1" id="cnv_probes">
+              <label class="custom-control-label" for="cnv_probes">
+                CNV
+              </label>
+            </div>
+            <div class="custom-control custom-checkbox custom-control">
+              <input type="checkbox" class="custom-control-input" name="fusion_probes" value="1" id="fusion_probes">
+              <label class="custom-control-label" for="fusion_probes">
+                Fusions
+              </label>
+            </div>
+          </div>
+          <div class="col-8">
+            <b>Amplada ROI</b><br>
+            <b>Opció A:</b> Inclou bases flanquejant els exons:<br>          
+            <div style="display:inline;margin-top:30px;margin-right:5px;"> 3':
+              <input type="number" class="custom-number-input" style="width:70px" name="5_prime_offset" value=0 min=0 max=200 id="5_prime_offset"> bp
+            </div>
+            <div style="display:inline"> 5':
+              <input type="number" class="custom-number-input" style="width:70px" name="3_prime_offset" value=0 min=0 max=200 id="3_prime_offset"> bp
+            </div>
+            <br>
+            <div style="margin-top:10px;">
+              <b>Opció B:</b> Inclou tota la regió de captura:<br>
+              <div class="custom-control custom-checkbox custom-control">
+                <input type="checkbox" class="custom-control-input" name="all_capture_roi" value="1" id="all_capture_roi">
+                <label class="custom-control-label" for="all_capture_roi">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <hr>
+      <div class ="row">
+        <div id="error_messages" style="display:none; margin-left:15px;">
+          <div id="output" class="alert alert-warning alert-dismissible fade show" >
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="false">&times;</span>
+            </button>
+          </div>
+        </div>
+        <div class="col">
+            <button class="btn btn-primary float-right" id="do_annotate" type="submit">Següent</button>
+        </div>
+      </div>
+
+      <div class="modal fade" id="progress_modal_div" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-dialog-centered text-center" role="document">
+          <div class="modal-content">
+              <div class="modal-body">
+                <div id = "progress_modal_content"></div>
+                <div class="spinner">
+                  <div class="rect1"></div>
+                  <div class="rect2"></div>
+                  <div class="rect3"></div>
+                  <div class="rect4"></div>
+                  <div class="rect5"></div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+            </div>
+          </div>
+      </div>
+     </form>
+
+    </div>
+  </div>
+</div>
+{% block script %}
+ <script>
+
+   function sleep(ms) {
+     return new Promise(resolve => setTimeout(resolve, ms));
+   }
+
+   $(document).ready(function() {
+     $('#do_annotate').click(function(e) {
+
+       e.preventDefault();
+       var form_data = $('#form_annotate')[0];
+       var formData = new FormData(form_data);
+
+       $('#output').empty();
+       $('#progress_modal_content').empty();
+       $('#list_gene_errors').empty();
+       $('#error_messages').hide();
+       $('#modal_gene_button').hide();
+       $.ajax({
+      			url: '/annotate_capture_regions',
+      			data: formData,
+            processData:false,
+            contentType:false,
+            type: 'POST',
+            dataType: 'json',
+
+            beforeSend: function(e) {
+              $('#progress_modal_div').modal("show");
+              $('#progress_modal_content').append("<p><b>(1/2)</b> Validant gens i isoformes</p>");
+            },
+            success: function(resposta) {
+              console.log(resposta.panel_name)
+              window.location.href = "/annotation_results?panel_name="+resposta.panel_name;
+            },
+
+            error: function(resposta){
+              $('#progress_modal_content').append("<p style=\"color:red\">S'han trobat errors!</p>");
+              $('#modal_gene_button').show();
+              $('#progress_modal_div').modal("hide");
+              resposta_json = JSON.parse(resposta.responseText);
+              $('#gene_errors').show();
+
+              if(resposta_json.gene_errors.length > 0) {
+                $('#gene_errors').show();
+              }
+              for(var i = 0; i < resposta_json.gene_errors.length; i++) {
+                  var message = resposta_json.gene_errors[i];
+                  $('#list_gene_errors').append("<p><b> ERROR:</b> "+ message + "</p>");
+              }
+              $('#progress_modal_div').modal("hide");
+              $('#error_messages').show();
+              $('#output').append("S'han trobat errors");
+            },
+       });
+     });
+    });
+
+    $('#genes_file').on('change',function(){
+        //get the file name
+        var fileName = $(this).val();
+        //replace the "Choose a file" label
+        $(this).next('.custom-file-label').html(fileName);
+    })
+
+   $('#specify_genes').on('change',function(){
+       if ($(this).is(":checked")) {
+          $('#genes_textarea').show();
+       }
+       else {
+          $('#genes_textarea').hide();
+       }
+   })
+ </script>
+{% endblock %}
+
+{% endblock body %}

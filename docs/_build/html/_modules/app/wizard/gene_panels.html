@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>app.wizard.gene_panels &mdash; Gene_Panel_Manager  documentation</title>
+      <link rel="stylesheet" href="../../../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../../../_static/css/theme.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="../../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../../../" id="documentation_options" src="../../../_static/documentation_options.js"></script>
+        <script src="../../../_static/jquery.js"></script>
+        <script src="../../../_static/underscore.js"></script>
+        <script src="../../../_static/doctools.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+            <a href="../../../index.html" class="icon icon-home"> Gene_Panel_Manager
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../modules.html">Gene_Panel_Manager</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">Gene_Panel_Manager</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home"></a> &raquo;</li>
+          <li><a href="../../index.html">Module code</a> &raquo;</li>
+          <li><a href="../../app.html">app</a> &raquo;</li>
+      <li>app.wizard.gene_panels</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for app.wizard.gene_panels</h1><div class="highlight"><pre>
+<span></span><span class="c1"># from app import app, db</span>
+<span class="kn">import</span> <span class="nn">sys</span>
+<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">re</span>
+<span class="kn">import</span> <span class="nn">requests</span>
+<span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Flask</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Blueprint</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">current_app</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">request</span><span class="p">,</span> <span class="n">jsonify</span><span class="p">,</span> <span class="n">render_template</span><span class="p">,</span> <span class="n">url_for</span><span class="p">,</span> <span class="n">redirect</span><span class="p">,</span> <span class="n">flash</span><span class="p">,</span> <span class="n">make_response</span>
+<span class="kn">from</span> <span class="nn">flask_sqlalchemy</span> <span class="kn">import</span> <span class="n">SQLAlchemy</span>
+<span class="kn">from</span> <span class="nn">flask_wtf</span> <span class="kn">import</span> <span class="n">FlaskForm</span>
+<span class="kn">from</span> <span class="nn">flask.views</span> <span class="kn">import</span> <span class="n">MethodView</span>
+<span class="kn">from</span> <span class="nn">werkzeug.utils</span> <span class="kn">import</span> <span class="n">secure_filename</span>
+<span class="kn">from</span> <span class="nn">werkzeug.datastructures</span> <span class="kn">import</span>  <span class="n">FileStorage</span>
+<span class="kn">import</span> <span class="nn">sqlite3</span>
+<span class="kn">import</span> <span class="nn">gzip</span>
+<span class="kn">import</span> <span class="nn">json</span>
+<span class="kn">import</span> <span class="nn">pybedtools</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">import</span> <span class="nn">subprocess</span>
+<span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">defaultdict</span><span class="p">,</span> <span class="n">OrderedDict</span>
+<span class="kn">from</span> <span class="nn">app.models</span> <span class="kn">import</span> <span class="n">db</span><span class="p">,</span> <span class="n">Panel</span><span class="p">,</span> <span class="n">TranscriptModels</span>
+<span class="kn">from</span> <span class="nn">.utils</span> <span class="kn">import</span> <span class="n">sort_bed</span><span class="p">,</span> <span class="n">merge_bed</span><span class="p">,</span> <span class="n">bed_to_dict</span><span class="p">,</span> <span class="n">parse_gff_info</span>
+<span class="kn">from</span> <span class="nn">.validate_gene_isoforms</span> <span class="kn">import</span> <span class="n">validate_gene_isoforms</span>
+
+<span class="n">wizard_bp</span> <span class="o">=</span> <span class="n">Blueprint</span><span class="p">(</span><span class="s1">&#39;wizard_bp&#39;</span><span class="p">,</span> <span class="vm">__name__</span><span class="p">,</span> <span class="n">template_folder</span><span class="o">=</span><span class="s1">&#39;templates&#39;</span><span class="p">)</span>
+
+<div class="viewcode-block" id="show_panels"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.show_panels">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">)</span>
+<span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/show_panels&#39;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">show_panels</span><span class="p">():</span>
+    <span class="n">Panels</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s2">&quot;panel_management.html&quot;</span><span class="p">,</span> <span class="n">Panels</span><span class="o">=</span><span class="n">Panels</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Panells&quot;</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="new_panel"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.new_panel">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/new_panel&#39;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">new_panel</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s2">&quot;new_panel.html&quot;</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Panells&quot;</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="panel_register"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.panel_register">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/panel_register&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">,</span> <span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">panel_register</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">panel_name</span>   <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">panel_bed</span>    <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">panel_path</span>   <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">panel_version</span><span class="o">=</span> <span class="s2">&quot;.&quot;</span>
+    <span class="n">panel_ext1_id</span><span class="o">=</span> <span class="s2">&quot;.&quot;</span>
+    <span class="n">panel_ext2_id</span><span class="o">=</span> <span class="s2">&quot;.&quot;</span>
+    <span class="n">capture_kit</span>  <span class="o">=</span> <span class="s2">&quot;.&quot;</span>
+
+    <span class="n">main_panel_folder</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">current_app</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;WORKING_DIRECTORY&#39;</span><span class="p">]))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">main_panel_folder</span><span class="p">):</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">main_panel_folder</span><span class="p">)</span>
+
+    <span class="n">errors</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;messages&#39;</span> <span class="p">:</span> <span class="p">[]</span>
+    <span class="p">}</span>
+
+    <span class="n">is_ok</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]:</span>
+            <span class="n">panel_name</span>   <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>
+            <span class="c1"># Check if panel exists. Dump a message indicating that the panel has</span>
+            <span class="c1"># been registered previously if applicable</span>
+            <span class="n">panel_exists</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">panel_exists</span><span class="p">:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot; El panell amb el nom </span><span class="si">{}</span><span class="s2"> ja existeix&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">panel_name</span><span class="p">)</span>
+                <span class="n">errors</span><span class="p">[</span><span class="s1">&#39;messages&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">errors</span><span class="p">[</span><span class="s1">&#39;messages&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;Es requereix el nom del panell!&quot;</span><span class="p">)</span>
+            <span class="n">is_ok</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_ext1_id&#39;</span><span class="p">]:</span>
+            <span class="n">panel_ext1_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_ext1_id&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_ext1_id&#39;</span><span class="p">]:</span>
+            <span class="n">panel_ext2_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_ext2_id&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_version&#39;</span><span class="p">]:</span>
+            <span class="n">panel_version</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_version&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">request</span><span class="o">.</span><span class="n">files</span><span class="p">:</span>
+            <span class="n">errors</span><span class="p">[</span><span class="s1">&#39;messages&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;Es requereix un fitxer BED de captura!&quot;</span><span class="p">)</span>
+            <span class="n">is_ok</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">panel_bed</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">files</span><span class="p">[</span><span class="s1">&#39;panel_bed&#39;</span><span class="p">]</span>
+            <span class="n">panel_bed_filename</span> <span class="o">=</span> <span class="n">panel_bed</span><span class="o">.</span><span class="n">filename</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">panel_bed_filename</span><span class="p">:</span>
+                <span class="n">errors</span><span class="p">[</span><span class="s1">&#39;messages&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;Es requereix un fitxer BED de captura!&quot;</span><span class="p">)</span>
+                <span class="n">is_ok</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">panel_dir</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">main_panel_folder</span><span class="p">)</span><span class="o">/</span> <span class="n">panel_name</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">panel_dir</span><span class="p">):</span>
+                    <span class="n">os</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">panel_dir</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">panel_bed_filename</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">):</span>
+                        <span class="n">panel_bed</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">panel_dir</span><span class="p">,</span> <span class="n">panel_bed_filename</span><span class="p">))</span>
+                        <span class="n">panel_path</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">panel_dir</span><span class="p">,</span> <span class="s2">&quot;/&quot;</span><span class="p">,</span> <span class="n">panel_bed_filename</span><span class="p">])</span>
+                        <span class="c1"># Sort bed by chromosome position</span>
+                        <span class="n">panel_path</span> <span class="o">=</span> <span class="n">sort_bed</span><span class="p">(</span><span class="n">panel_path</span><span class="p">)</span>
+                        <span class="c1"># Merge overlapping regions</span>
+                        <span class="n">panel_path</span> <span class="o">=</span> <span class="n">merge_bed</span><span class="p">(</span><span class="n">panel_path</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">errors</span><span class="p">[</span><span class="s1">&#39;messages&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;El fitxer entrat no és un BED&quot;</span><span class="p">)</span>
+                        <span class="n">is_ok</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">is_ok</span> <span class="o">==</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">panel_summary_dict</span> <span class="o">=</span> <span class="n">summarize_capture_regions</span><span class="p">(</span><span class="n">panel_path</span><span class="p">)</span>
+        <span class="n">panel_summary_dict</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>    <span class="o">=</span> <span class="n">panel_name</span>
+        <span class="n">panel_summary_dict</span><span class="p">[</span><span class="s1">&#39;panel_version&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">panel_version</span>
+        <span class="n">panel_summary_dict</span><span class="p">[</span><span class="s1">&#39;capture_kit&#39;</span><span class="p">]</span>   <span class="o">=</span> <span class="n">capture_kit</span>
+        <span class="n">panel_summary_dict</span><span class="p">[</span><span class="s1">&#39;panel_ext1_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">panel_ext1_id</span>
+        <span class="n">panel_summary_dict</span><span class="p">[</span><span class="s1">&#39;panel_ext2_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">panel_ext2_id</span>
+        <span class="n">panel_summary_str</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">panel_summary_dict</span><span class="p">)</span>
+
+        <span class="n">qc_dict</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;CALL_RATE&#39;</span><span class="p">]</span> <span class="o">=</span>  <span class="p">{</span>
+            <span class="s1">&#39;1X&#39;</span> <span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s1">&#39;10X&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s1">&#39;20X&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s1">&#39;30X&#39;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s1">&#39;100X&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s1">&#39;200X&#39;</span><span class="p">:</span> <span class="kc">False</span>
+        <span class="p">}</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;PCT_CALL_RATE&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;PCT_CALL_RATE&#39;</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;PCT_CALL_RATE&#39;</span><span class="p">][</span><span class="mi">99</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;LOST_EXONS&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;LOST_EXONS&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;1X&#39;</span> <span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s1">&#39;10X&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s1">&#39;20X&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s1">&#39;30X&#39;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s1">&#39;100X&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s1">&#39;200X&#39;</span><span class="p">:</span> <span class="kc">False</span>
+        <span class="p">}</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;PCT_LOST_EXONS&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;PCT_LOST_EXONS&#39;</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;PCT_LOST_EXONS&#39;</span><span class="p">][</span><span class="mi">99</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;ENRICHMENT&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="o">+</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">):</span>
+            <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;ENRICHMENT&#39;</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;ENRICHMENT&#39;</span><span class="p">][</span><span class="mi">30</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;N_MILLION_READS&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;.&quot;</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;PCT_TUMOR&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;.&quot;</span>
+        <span class="n">qc_dict</span><span class="p">[</span><span class="s1">&#39;Q30&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;.&quot;</span>
+
+        <span class="n">qc_json</span> <span class="o">=</span> <span class="n">panel_path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.qc.json&quot;</span><span class="p">)</span>
+        <span class="k">with</span> <span class="nb">open</span> <span class="p">(</span><span class="n">qc_json</span><span class="p">,</span> <span class="s1">&#39;w&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">json_file</span><span class="p">:</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">qc_dict</span><span class="p">,</span> <span class="n">json_file</span><span class="p">)</span>
+
+        <span class="n">now</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+        <span class="n">dt_string</span> <span class="o">=</span> <span class="n">now</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;</span><span class="si">%d</span><span class="s2">/%m/%Y %H:%M:%S&quot;</span><span class="p">)</span>
+
+        <span class="n">new_panel</span> <span class="o">=</span> <span class="n">Panel</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">,</span>
+                          <span class="n">Panel_ext1_id</span><span class="o">=</span><span class="n">panel_ext1_id</span><span class="p">,</span>
+                          <span class="n">Panel_ext2_id</span><span class="o">=</span><span class="n">panel_ext2_id</span><span class="p">,</span>
+                          <span class="n">Panel_capture_bed</span><span class="o">=</span><span class="n">panel_path</span><span class="p">,</span>
+                          <span class="n">Panel_version</span><span class="o">=</span><span class="n">panel_version</span><span class="p">,</span>
+                          <span class="n">Genome_version</span><span class="o">=</span><span class="s1">&#39;GRCh37/hg19&#39;</span><span class="p">,</span>
+                          <span class="n">Last_modified</span><span class="o">=</span><span class="n">dt_string</span><span class="p">,</span>
+                          <span class="n">Panel_summary_json</span><span class="o">=</span><span class="n">panel_summary_str</span><span class="p">,</span>
+                          <span class="n">QC_json</span> <span class="o">=</span> <span class="n">qc_json</span><span class="p">)</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">new_panel</span><span class="p">)</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span><span class="n">jsonify</span><span class="p">(</span><span class="n">panel_summary_dict</span><span class="p">),</span> <span class="mi">200</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">make_response</span><span class="p">(</span><span class="n">jsonify</span><span class="p">(</span><span class="n">errors</span><span class="p">),</span> <span class="mi">400</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="panel_summary"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.panel_summary">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/panel_summary&#39;</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">,</span> <span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">panel_summary</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">panel_name</span> <span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;panel_name&#39;</span><span class="p">)</span>
+    <span class="n">panel</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+
+    <span class="n">panel_summary_str</span><span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">Panel_summary_json</span>
+    <span class="n">panel_summary_dict</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">panel_summary_str</span><span class="p">)</span>
+    <span class="n">title</span> <span class="o">=</span> <span class="n">panel_name</span>
+
+    <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s2">&quot;panel_wizard_step1.html&quot;</span><span class="p">,</span>
+        <span class="n">panel_summary_dict</span><span class="o">=</span><span class="n">panel_summary_dict</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="annotation_results"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.annotation_results">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/annotation_results&#39;</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">,</span> <span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">annotation_results</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">panel_name</span> <span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;panel_name&#39;</span><span class="p">)</span>
+    <span class="n">panel</span><span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">panel</span><span class="o">.</span><span class="n">Panel_id</span><span class="p">)</span>
+    <span class="c1"># gene_struct_json = panel.Features_json</span>
+    <span class="c1"># # Opening JSON file</span>
+    <span class="c1"># with open(gene_struct_json) as json_file:</span>
+    <span class="c1">#     data = json.load(json_file)</span>
+    <span class="c1"># print(data)</span>
+
+    <span class="n">annotation_report</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s2">&quot;panel_wizard_step2.html&quot;</span><span class="p">,</span>
+        <span class="n">panel_name</span><span class="o">=</span><span class="n">panel_name</span><span class="p">,</span>
+        <span class="n">annotation_report</span><span class="o">=</span><span class="n">annotation_report</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="annotate_capture_regions"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.annotate_capture_regions">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/annotate_capture_regions&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">annotate_capture_regions</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">panel_summary_dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">ann_options</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;CDS&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s1">&#39;UTR&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s1">&#39;filter_genes&#39;</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s1">&#39;close_genes&#39;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s1">&#39;protein_coding&#39;</span> <span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s1">&#39;lnc_rna&#39;</span> <span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s1">&#39;pseudogenes&#39;</span> <span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">}</span>
+
+    <span class="n">messages</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;gene_errors&#39;</span> <span class="p">:</span> <span class="p">[],</span>
+        <span class="s1">&#39;info&#39;</span> <span class="p">:</span> <span class="p">[]</span>
+    <span class="p">}</span>
+
+    <span class="n">is_ok</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]:</span>
+            <span class="n">panel_name</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>
+            <span class="n">panel_summary_dict</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;cds&#39;</span><span class="p">):</span>
+            <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;CDS&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;utr&#39;</span><span class="p">):</span>
+            <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;UTR&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;close_genes&#39;</span><span class="p">):</span>
+            <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;close_genes&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;protein_coding&#39;</span><span class="p">):</span>
+            <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;protein_coding&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;lnc_rna&#39;</span><span class="p">):</span>
+            <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;lnc_rna&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;pseudogenes&#39;</span><span class="p">):</span>
+            <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;pseudogenes&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">genes_text</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">files</span><span class="p">:</span>
+            <span class="n">genes_file</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">files</span><span class="p">[</span><span class="s2">&quot;genes_file&quot;</span><span class="p">]</span>
+            <span class="n">panel_dir</span>  <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">current_app</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;WORKING_DIRECTORY&#39;</span><span class="p">])</span><span class="o">/</span><span class="n">panel_summary_dict</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">genes_file</span><span class="p">:</span>
+                <span class="c1"># if genes_file.filename.endswith(&quot;.txt&quot;):</span>
+                <span class="n">genes_file</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">panel_dir</span><span class="p">,</span> <span class="n">genes_file</span><span class="o">.</span><span class="n">filename</span><span class="p">))</span>
+                <span class="n">genes_path</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">panel_dir</span><span class="p">,</span> <span class="s2">&quot;/&quot;</span><span class="p">,</span> <span class="n">genes_file</span><span class="o">.</span><span class="n">filename</span><span class="p">])</span>
+
+                <span class="n">tmp</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+                <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">genes_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+                        <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+                        <span class="n">tmp</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+                <span class="n">genes_text</span> <span class="o">=</span> <span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;genes_text&#39;</span><span class="p">]:</span>
+            <span class="n">genes_text</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;genes_text&#39;</span><span class="p">]</span>
+            <span class="n">genes_text</span> <span class="o">=</span> <span class="n">genes_text</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">genes_text</span><span class="p">:</span>
+            <span class="c1"># get a gene list from manually entered genes</span>
+            <span class="n">gene_list</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[~\r\n]+&quot;</span><span class="p">,</span> <span class="n">genes_text</span><span class="p">)</span>
+
+            <span class="c1"># Validate that all genes and isoforms are correct</span>
+            <span class="n">gene_isoforms</span><span class="p">,</span> <span class="n">errors_dict</span> <span class="o">=</span> <span class="n">validate_gene_isoforms</span><span class="p">(</span><span class="n">gene_list</span><span class="p">)</span>
+
+            <span class="c1"># Dump errors when found</span>
+            <span class="k">if</span> <span class="n">errors_dict</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">err</span> <span class="ow">in</span> <span class="n">errors_dict</span><span class="p">[</span><span class="s1">&#39;genes&#39;</span><span class="p">]:</span>
+                    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;No s&#39;ha trobat el gen </span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">err</span><span class="p">)</span>
+                    <span class="n">messages</span><span class="p">[</span><span class="s1">&#39;gene_errors&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                    <span class="n">is_ok</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">for</span> <span class="n">err</span> <span class="ow">in</span> <span class="n">errors_dict</span><span class="p">[</span><span class="s1">&#39;isoforms&#39;</span><span class="p">]:</span>
+                    <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;No s&#39;ha trobat la isoforma </span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">err</span><span class="p">)</span>
+                    <span class="n">messages</span><span class="p">[</span><span class="s1">&#39;gene_errors&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                    <span class="n">is_ok</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="k">if</span> <span class="n">is_ok</span> <span class="o">==</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;La selecció de gens/isoformes s&#39;ha realitzat correctament&quot;</span>
+                <span class="n">messages</span><span class="p">[</span><span class="s1">&#39;info&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+                <span class="c1"># return jsonify(messages), 200</span>
+            <span class="k">for</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">gene_isoforms</span><span class="p">:</span>
+                <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;filter_genes&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gene</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">is_ok</span> <span class="o">==</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">panel</span><span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Panel</span><span class="p">)</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="n">panel_path</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">Panel_capture_bed</span>
+
+            <span class="n">annotation_report</span><span class="p">,</span> <span class="n">gene_structure</span>  \
+                <span class="o">=</span> <span class="n">annotate_accessible_genes</span><span class="p">(</span><span class="n">capture_bed</span><span class="o">=</span><span class="n">panel_path</span><span class="p">,</span>
+                <span class="n">gencode_genes_gff</span><span class="o">=</span><span class="n">current_app</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;GENCODE_ONLY_GENES_HG19&#39;</span><span class="p">],</span>
+                <span class="n">gencode_all_gff</span><span class="o">=</span><span class="n">current_app</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;GENCODE_ALL_FEATURES_HG19&#39;</span><span class="p">],</span>
+                <span class="n">ann_options</span><span class="o">=</span><span class="n">ann_options</span><span class="p">)</span>
+
+            <span class="n">gene_struct_json</span> <span class="o">=</span> <span class="n">panel_path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.genes.transcripts.json&quot;</span><span class="p">)</span>
+            <span class="n">panel</span><span class="o">.</span><span class="n">Features_json</span> <span class="o">=</span> <span class="n">gene_struct_json</span>
+            <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+            <span class="n">all_panel_features_json</span> <span class="o">=</span> <span class="n">panel_path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.all.panel.features.json&quot;</span><span class="p">)</span>
+            <span class="n">panel</span><span class="o">.</span><span class="n">Roi_json</span> <span class="o">=</span> <span class="n">all_panel_features_json</span>
+            <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+            <span class="n">data</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s1">&#39;panel_name&#39;</span> <span class="p">:</span> <span class="n">panel_name</span>
+            <span class="p">}</span>
+            <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="mi">200</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">messages</span><span class="p">),</span> <span class="mi">400</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">url_for</span><span class="p">(</span><span class="s1">&#39;new_panel&#39;</span><span class="p">))</span></div>
+
+<div class="viewcode-block" id="create_analysis_bed"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.create_analysis_bed">[docs]</a><span class="k">def</span> <span class="nf">create_analysis_bed</span><span class="p">(</span><span class="n">sel_json</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+
+    <span class="n">analysis_dict</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">analysis_bed</span> <span class="o">=</span> <span class="n">sel_json</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.json&quot;</span><span class="p">,</span> <span class="s2">&quot;.bed&quot;</span><span class="p">)</span>
+
+    <span class="k">with</span> <span class="nb">open</span> <span class="p">(</span><span class="n">sel_json</span><span class="p">)</span> <span class="k">as</span> <span class="n">json_file</span><span class="p">:</span>
+        <span class="n">sel_dict</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">json_file</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">sel_dict</span><span class="p">[</span><span class="s1">&#39;annotated&#39;</span><span class="p">]:</span>
+        <span class="n">coordinates</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s1">&#39;region_id&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">coordinates</span> <span class="ow">in</span> <span class="n">analysis_dict</span><span class="p">:</span>
+            <span class="n">analysis_dict</span><span class="p">[</span><span class="n">coordinates</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">analysis_dict</span><span class="p">[</span><span class="n">coordinates</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">sel_dict</span><span class="p">[</span><span class="s1">&#39;non_annotated&#39;</span><span class="p">]:</span>
+        <span class="n">coordinates</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s1">&#39;region_id&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">coordinates</span> <span class="ow">in</span> <span class="n">analysis_dict</span><span class="p">:</span>
+            <span class="n">analysis_dict</span><span class="p">[</span><span class="n">coordinates</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">analysis_dict</span><span class="p">[</span><span class="n">coordinates</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+
+    <span class="n">o</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">analysis_bed</span><span class="p">,</span> <span class="s1">&#39;w&#39;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">analysis_dict</span><span class="p">:</span>
+        <span class="n">tmp_coord</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;:|-&#39;</span><span class="p">,</span><span class="n">item</span><span class="p">)</span>
+        <span class="n">coordinates</span> <span class="o">=</span> <span class="s1">&#39;</span><span class="se">\t</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tmp_coord</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">])</span>
+        <span class="n">o</span><span class="o">.</span><span class="n">write</span> <span class="p">(</span><span class="n">coordinates</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">analysis_dict</span><span class="p">[</span><span class="n">item</span><span class="p">]))</span>
+    <span class="n">o</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="n">analysis_bed</span></div>
+
+<div class="viewcode-block" id="constitute_analysis_content"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.constitute_analysis_content">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/constitute_analysis_content&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">constitute_analysis_content</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="n">analysis_json</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]:</span>
+            <span class="n">panel_name</span>   <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>
+            <span class="n">panel_object</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Panel</span><span class="p">)</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="n">analysis_json</span>    <span class="o">=</span> <span class="n">panel_object</span><span class="o">.</span><span class="n">Analysis_json</span>
+
+        <span class="n">custom_tags</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;region_identifier&#39;</span><span class="p">)</span>
+        <span class="n">custom_tag_dict</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">custom_tags</span><span class="p">:</span>
+            <span class="n">tmp_tag</span> <span class="o">=</span> <span class="n">tag</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;_&quot;</span><span class="p">)</span>
+            <span class="n">region</span>  <span class="o">=</span> <span class="n">tmp_tag</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">tag</span>     <span class="o">=</span> <span class="n">tmp_tag</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">custom_tag_dict</span><span class="p">[</span><span class="n">region</span><span class="p">]</span> <span class="o">=</span> <span class="n">tag</span>
+
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">analysis_json</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+            <span class="n">sel_data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">jf</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">sel_data</span><span class="p">[</span><span class="s1">&#39;non_annotated&#39;</span><span class="p">]:</span>
+            <span class="n">region_id</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s1">&#39;region_id&#39;</span><span class="p">]</span>
+            <span class="n">item</span><span class="p">[</span><span class="s1">&#39;analysis_tag&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">custom_tag_dict</span><span class="p">[</span><span class="n">region_id</span><span class="p">]</span>
+
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">analysis_json</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">sel_data</span><span class="p">,</span> <span class="n">jf</span><span class="p">)</span>
+            <span class="n">jf</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+        <span class="n">analysis_bed</span> <span class="o">=</span> <span class="n">create_analysis_bed</span><span class="p">(</span><span class="n">analysis_json</span><span class="p">)</span>
+        <span class="n">panel_object</span><span class="o">.</span><span class="n">Analysis_bed</span> <span class="o">=</span> <span class="n">analysis_bed</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+        <span class="c1"># workaround dict to display file names and other stuff</span>
+        <span class="n">display_dict</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;capture_bed&#39;</span> <span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">panel_object</span><span class="o">.</span><span class="n">Panel_capture_bed</span><span class="p">),</span>
+            <span class="s1">&#39;analysis_bed&#39;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">panel_object</span><span class="o">.</span><span class="n">Analysis_bed</span><span class="p">)</span>
+        <span class="p">}</span>
+    <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s2">&quot;panel_wizard_step4.html&quot;</span><span class="p">,</span>
+        <span class="n">panel</span><span class="o">=</span><span class="n">panel_object</span><span class="p">,</span> <span class="n">display_dict</span><span class="o">=</span><span class="n">display_dict</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="save_panel_configuration"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.save_panel_configuration">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/save_panel_configuration&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">save_panel_configuration</span><span class="p">():</span>
+
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="n">panel_name</span>    <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>
+        <span class="n">panel_version</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_version&#39;</span><span class="p">]</span>
+        <span class="n">panel</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span> <span class="o">=</span> <span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+
+        <span class="n">now</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+        <span class="n">dt_string</span> <span class="o">=</span> <span class="n">now</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;</span><span class="si">%d</span><span class="s2">/%m/%Y %H:%M:%S&quot;</span><span class="p">)</span>
+
+        <span class="n">panel</span><span class="o">.</span><span class="n">Last_modified</span> <span class="o">=</span> <span class="n">dt_string</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;S&#39;ha configurat correctament el panell </span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">panel_name</span><span class="p">)</span>
+        <span class="n">flash</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="s2">&quot;success&quot;</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">url_for</span><span class="p">(</span><span class="s1">&#39;wizard_bp.show_panels&#39;</span><span class="p">))</span></div>
+
+<div class="viewcode-block" id="resume_and_move_to_main"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.resume_and_move_to_main">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/resume_and_move_to_main&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">,</span> <span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">resume_and_move_to_main</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="n">panel_name</span>    <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>
+        <span class="n">panel_version</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_version&#39;</span><span class="p">]</span>
+        <span class="n">panel</span> <span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span> <span class="o">=</span> <span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+
+        <span class="n">now</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+        <span class="n">dt_string</span> <span class="o">=</span> <span class="n">now</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;</span><span class="si">%d</span><span class="s2">/%m/%Y %H:%M:%S&quot;</span><span class="p">)</span>
+
+        <span class="n">panel</span><span class="o">.</span><span class="n">Last_modified</span> <span class="o">=</span> <span class="n">dt_string</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;S&#39;ha afegit correctament el panell </span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">panel_name</span><span class="p">)</span>
+        <span class="n">flash</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="s2">&quot;success&quot;</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">url_for</span><span class="p">(</span><span class="s1">&#39;wizard_bp.show_panels&#39;</span><span class="p">))</span></div>
+
+<div class="viewcode-block" id="configure_analysis_regions"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.configure_analysis_regions">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/configure_analysis_regions&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">,</span> <span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">configure_analysis_regions</span><span class="p">():</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;POST&quot;</span><span class="p">:</span>
+        <span class="n">panel_bed</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">panel_object</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]:</span>
+            <span class="n">panel_name</span>   <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s1">&#39;panel_name&#39;</span><span class="p">]</span>
+            <span class="n">panel_object</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">Panel</span><span class="p">)</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+            <span class="n">panel_bed</span>    <span class="o">=</span> <span class="n">panel_object</span><span class="o">.</span><span class="n">Panel_capture_bed</span>
+
+        <span class="n">all_panel_features_bed</span>  <span class="o">=</span> <span class="n">panel_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.all.panel.features.bed&quot;</span><span class="p">)</span>
+        <span class="n">all_panel_features_json</span> <span class="o">=</span> <span class="n">panel_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.all.panel.features.json&quot;</span><span class="p">)</span>
+        <span class="n">region_features_dict</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+
+        <span class="n">annotated_regions</span>    <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+        <span class="n">unannotated_regions</span>  <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+        <span class="n">summary_annotations</span>  <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;selected_isoforms&#39;</span><span class="p">):</span>
+            <span class="n">selected_isoforms</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">getlist</span><span class="p">(</span><span class="s1">&#39;selected_isoforms&#39;</span><span class="p">)</span>
+            <span class="n">selected_isoforms</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">selected_isoforms</span><span class="p">)</span>
+
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">all_panel_features_json</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+                <span class="n">all_panel_features_dict</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">jf</span><span class="p">)</span>
+                <span class="n">jf</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+            <span class="n">selected_panel_features_dict</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+            <span class="n">selected_panel_features_dict</span><span class="p">[</span><span class="s1">&#39;annotated&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="n">selected_panel_features_dict</span><span class="p">[</span><span class="s1">&#39;non_annotated&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+
+            <span class="n">annotated</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">all_panel_features_dict</span><span class="p">[</span><span class="s1">&#39;annotated&#39;</span><span class="p">]:</span>
+                <span class="n">annotated</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">feature</span><span class="p">[</span><span class="s1">&#39;region_id&#39;</span><span class="p">])</span>
+                <span class="n">transcript_id</span> <span class="o">=</span> <span class="n">feature</span><span class="p">[</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">]</span>
+                <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^(.*?)\_&quot;</span><span class="p">,</span> <span class="n">feature</span><span class="p">[</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">])</span>
+                <span class="n">transcript_id</span> <span class="o">=</span> <span class="n">feature</span><span class="p">[</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                    <span class="n">transcript_id</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+                <span class="k">if</span> <span class="n">transcript_id</span> <span class="ow">in</span> <span class="n">selected_isoforms</span><span class="p">:</span>
+                    <span class="n">selected_panel_features_dict</span><span class="p">[</span><span class="s1">&#39;annotated&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">feature</span><span class="p">)</span>
+
+            <span class="n">non_annotated</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">all_panel_features_dict</span><span class="p">[</span><span class="s1">&#39;non_annotated&#39;</span><span class="p">]:</span>
+                <span class="n">non_annotated</span><span class="o">+=</span><span class="mi">1</span>
+                <span class="n">selected_panel_features_dict</span><span class="p">[</span><span class="s1">&#39;non_annotated&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">feature</span><span class="p">)</span>
+            <span class="n">summary_annotations</span><span class="p">[</span><span class="s1">&#39;annotated&#39;</span><span class="p">]</span>    <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">annotated</span><span class="p">)</span>
+            <span class="n">summary_annotations</span><span class="p">[</span><span class="s1">&#39;non_annotated&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">non_annotated</span>
+
+            <span class="n">analysis_json</span> <span class="o">=</span> <span class="n">panel_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.sorted.merged.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.analysis.json&quot;</span><span class="p">)</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">analysis_json</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+                <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">selected_panel_features_dict</span><span class="p">,</span> <span class="n">jf</span><span class="p">)</span>
+                <span class="n">jf</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="n">panel_object</span><span class="o">.</span><span class="n">Analysis_json</span> <span class="o">=</span> <span class="n">analysis_json</span>
+            <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s2">&quot;panel_wizard_step3.html&quot;</span><span class="p">,</span>
+        <span class="n">summary_annotations</span><span class="o">=</span><span class="n">summary_annotations</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;test&quot;</span><span class="p">,</span> <span class="n">panel_name</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="show_panel_configuration"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.show_panel_configuration">[docs]</a><span class="nd">@wizard_bp</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/show_panel_configuration&#39;</span><span class="p">,</span> <span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;GET&#39;</span><span class="p">,</span> <span class="s1">&#39;POST&#39;</span><span class="p">])</span>
+<span class="k">def</span> <span class="nf">show_panel_configuration</span><span class="p">():</span>
+
+    <span class="n">panel_name</span> <span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;panel_name&#39;</span><span class="p">)</span>
+    <span class="n">panel</span><span class="o">=</span> <span class="n">Panel</span><span class="o">.</span><span class="n">query</span><span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Panel_id</span><span class="o">=</span><span class="n">panel_name</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+
+    <span class="c1"># workaround dict to display file names and other stuff</span>
+    <span class="n">display_dict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;capture_bed&#39;</span> <span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">panel</span><span class="o">.</span><span class="n">Panel_capture_bed</span><span class="p">),</span>
+        <span class="s1">&#39;analysis_bed&#39;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">panel</span><span class="o">.</span><span class="n">Analysis_bed</span><span class="p">)</span>
+    <span class="p">}</span>
+
+    <span class="n">title</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="si">{}</span><span class="s2"> - configuració&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">panel_name</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s2">&quot;panel_configuration.html&quot;</span><span class="p">,</span>
+        <span class="n">panel</span><span class="o">=</span><span class="n">panel</span><span class="p">,</span> <span class="n">display_dict</span><span class="o">=</span><span class="n">display_dict</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="summarize_capture_regions"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.summarize_capture_regions">[docs]</a><span class="k">def</span> <span class="nf">summarize_capture_regions</span><span class="p">(</span><span class="n">bed_file</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">bases</span>      <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">total_rois</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">min_size</span>   <span class="o">=</span> <span class="mi">1000000</span>
+    <span class="n">max_size</span>   <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">size_list</span>  <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">bed_file</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
+            <span class="n">total_rois</span><span class="o">+=</span><span class="mi">1</span>
+            <span class="n">tmp</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\t</span><span class="s1">&#39;</span><span class="p">)</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">tmp</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> <span class="o">-</span> <span class="nb">int</span><span class="p">(</span><span class="n">tmp</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">max_size</span><span class="p">:</span>
+                <span class="n">max_size</span> <span class="o">=</span> <span class="n">size</span>
+            <span class="k">if</span> <span class="n">size</span> <span class="o">&lt;</span> <span class="n">min_size</span><span class="p">:</span>
+                <span class="n">min_size</span> <span class="o">=</span> <span class="n">size</span>
+            <span class="n">size_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
+            <span class="n">bases</span><span class="o">+=</span><span class="n">size</span>
+    <span class="n">f</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="n">kbases</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">bases</span><span class="o">/</span><span class="mi">1000</span><span class="p">,</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">mean_size</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">size_list</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">panel_dict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;panel_size&#39;</span> <span class="p">:</span> <span class="n">kbases</span><span class="p">,</span>
+        <span class="s1">&#39;mean_target_size&#39;</span><span class="p">:</span> <span class="n">mean_size</span><span class="p">,</span>
+        <span class="s1">&#39;min_target_size&#39;</span> <span class="p">:</span> <span class="n">min_size</span><span class="p">,</span>
+        <span class="s1">&#39;max_target_size&#39;</span> <span class="p">:</span> <span class="n">max_size</span><span class="p">,</span>
+        <span class="s1">&#39;n_regions&#39;</span><span class="p">:</span> <span class="n">total_rois</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">panel_dict</span></div>
+
+<div class="viewcode-block" id="get_exon_overlap"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.get_exon_overlap">[docs]</a><span class="k">def</span> <span class="nf">get_exon_overlap</span><span class="p">(</span><span class="n">exon_start</span><span class="p">,</span> <span class="n">exon_end</span><span class="p">,</span> <span class="n">region_start</span><span class="p">,</span> <span class="n">region_end</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Calculate the overlap (in %) between a target region and an exon</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">overlap</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">region_start</span> <span class="o">==</span> <span class="s2">&quot;-1&quot;</span> <span class="ow">or</span> <span class="n">region_end</span> <span class="o">==</span> <span class="s2">&quot;-1&quot;</span><span class="p">:</span>
+        <span class="n">overlap</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">return</span> <span class="n">overlap</span>
+    <span class="n">exon_size</span>  <span class="o">=</span> <span class="n">exon_end</span><span class="o">-</span><span class="n">exon_start</span>
+    <span class="n">region_size</span><span class="o">=</span> <span class="n">region_end</span><span class="o">-</span><span class="n">region_start</span>
+
+    <span class="c1"># Case 1. Whole exon inside targeted region</span>
+    <span class="k">if</span> <span class="n">region_start</span> <span class="o">&lt;=</span> <span class="n">exon_start</span> <span class="ow">and</span> <span class="n">region_end</span> <span class="o">&gt;=</span> <span class="n">exon_end</span><span class="p">:</span>
+        <span class="n">overlap</span> <span class="o">=</span> <span class="mi">100</span>
+    <span class="c1"># Cases 2. Partial overlaps</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># Inner overlap</span>
+        <span class="k">if</span> <span class="n">region_start</span> <span class="o">&gt;</span> <span class="n">exon_start</span> <span class="ow">and</span> <span class="n">region_end</span> <span class="o">&lt;</span> <span class="n">exon_end</span><span class="p">:</span>
+            <span class="n">overlap</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="mi">100</span><span class="o">*</span><span class="p">(</span><span class="n">region_size</span><span class="o">/</span><span class="n">exon_size</span><span class="p">),</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">region_start</span> <span class="o">&gt;</span> <span class="n">exon_start</span> <span class="ow">and</span> <span class="n">region_end</span> <span class="o">&gt;=</span><span class="n">exon_end</span><span class="p">:</span>
+            <span class="n">overlap</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="mi">100</span><span class="o">*</span><span class="p">((</span><span class="n">exon_end</span><span class="o">-</span><span class="n">region_start</span><span class="p">)</span><span class="o">/</span><span class="n">exon_size</span><span class="p">),</span><span class="mi">2</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">region_start</span> <span class="o">&lt;</span> <span class="n">exon_start</span> <span class="ow">and</span> <span class="n">region_end</span> <span class="o">&lt;</span> <span class="n">exon_end</span><span class="p">:</span>
+            <span class="n">overlap</span> <span class="o">=</span>  <span class="nb">round</span><span class="p">(</span><span class="mi">100</span><span class="o">*</span><span class="p">((</span><span class="n">region_end</span><span class="o">-</span><span class="n">exon_start</span><span class="p">)</span><span class="o">/</span><span class="n">exon_size</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">overlap</span></div>
+
+<div class="viewcode-block" id="get_overlapping_genes"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.get_overlapping_genes">[docs]</a><span class="k">def</span> <span class="nf">get_overlapping_genes</span><span class="p">(</span><span class="n">capture_bed</span><span class="p">,</span> <span class="n">gencode_genes_gff</span><span class="p">,</span> <span class="n">ann_options</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        Get gene identifiers (ENSG) that overlap each captured region.</span>
+<span class="sd">        Filter genes and isoforms if ann_options is enabled</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">pybedtools</span><span class="o">.</span><span class="n">BedTool</span><span class="p">(</span><span class="n">capture_bed</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">pybedtools</span><span class="o">.</span><span class="n">BedTool</span><span class="p">(</span><span class="n">gencode_genes_gff</span><span class="p">)</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">intersect</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">wao</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">genes_report</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;total_genes&#39;</span> <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;protein_coding&#39;</span> <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;coordinates&#39;</span> <span class="p">:</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="p">}</span>
+    <span class="n">genes</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
+        <span class="n">gene_chr</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>
+        <span class="n">gene_start</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">7</span><span class="p">]</span>
+        <span class="n">gene_end</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">gene_chr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="s2">&quot;.&quot;</span><span class="p">:</span>
+            <span class="n">info_dict</span> <span class="o">=</span> <span class="n">parse_gff_info</span><span class="p">(</span><span class="n">sep</span><span class="o">=</span><span class="s2">&quot;;&quot;</span><span class="p">,</span> <span class="n">info_field</span><span class="o">=</span><span class="n">result</span><span class="p">[</span><span class="mi">12</span><span class="p">])</span>
+            <span class="n">gene_type</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_type&#39;</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">gene_type</span> <span class="o">==</span> <span class="s1">&#39;protein_coding&#39;</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;protein_coding&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                    <span class="k">continue</span>
+            <span class="k">elif</span> <span class="s1">&#39;RNA&#39;</span> <span class="ow">in</span> <span class="n">gene_type</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;lnc_rna&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                    <span class="k">continue</span>
+            <span class="k">elif</span> <span class="s1">&#39;pseudogene&#39;</span> <span class="ow">in</span> <span class="n">gene_type</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;pseudogenes&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                    <span class="k">continue</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">gene_name</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_name&#39;</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;filter_genes&#39;</span><span class="p">]:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">gene_name</span> <span class="ow">in</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;filter_genes&#39;</span><span class="p">]:</span>
+                    <span class="k">continue</span>
+            <span class="n">gene_key</span>  <span class="o">=</span> <span class="s1">&#39;</span><span class="se">\t</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">gene_chr</span><span class="p">,</span> <span class="n">gene_start</span><span class="p">,</span> <span class="n">gene_end</span><span class="p">,</span> <span class="n">gene_name</span><span class="p">])</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">gene_name</span> <span class="ow">in</span> <span class="n">genes</span><span class="p">:</span>
+                <span class="n">genes_report</span><span class="p">[</span><span class="s1">&#39;total_genes&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_type&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;protein_coding&#39;</span><span class="p">:</span>
+                    <span class="n">genes_report</span><span class="p">[</span><span class="s1">&#39;protein_coding&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">genes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">gene_name</span><span class="p">)</span>
+            <span class="n">genes_report</span><span class="p">[</span><span class="s1">&#39;coordinates&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">gene_key</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">genes_report</span></div>
+
+<div class="viewcode-block" id="get_gene_features"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.get_gene_features">[docs]</a><span class="k">def</span> <span class="nf">get_gene_features</span><span class="p">(</span><span class="n">target_genes_bed</span><span class="p">,</span> <span class="n">gencode_features_gff</span><span class="p">,</span> <span class="n">ann_options</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">exons</span>    <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">isoforms</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">features_report</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;total_isoforms&#39;</span> <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;features&#39;</span> <span class="p">:</span> <span class="nb">set</span><span class="p">(),</span>
+        <span class="s1">&#39;isoforms&#39;</span> <span class="p">:</span> <span class="nb">set</span><span class="p">(),</span>
+    <span class="p">}</span>
+
+    <span class="n">a</span> <span class="o">=</span> <span class="n">pybedtools</span><span class="o">.</span><span class="n">BedTool</span><span class="p">(</span><span class="n">target_genes_bed</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">pybedtools</span><span class="o">.</span><span class="n">BedTool</span><span class="p">(</span><span class="n">gencode_features_gff</span><span class="p">)</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">intersect</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">wao</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
+        <span class="n">gene</span>    <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+        <span class="n">feature</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">feature</span> <span class="o">==</span> <span class="s1">&#39;gene&#39;</span> <span class="ow">or</span> <span class="n">feature</span> <span class="o">==</span> <span class="s1">&#39;transcript&#39;</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">info_dict</span> <span class="o">=</span> <span class="n">parse_gff_info</span><span class="p">(</span><span class="s2">&quot;;&quot;</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="mi">12</span><span class="p">])</span>
+        <span class="n">gene_name</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_name&#39;</span><span class="p">]</span>
+        <span class="n">gene_type</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_type&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">gene_type</span> <span class="o">==</span> <span class="s1">&#39;protein_coding&#39;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;protein_coding&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="k">elif</span> <span class="s1">&#39;RNA&#39;</span> <span class="ow">in</span> <span class="n">gene_type</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;lnc_rna&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="k">elif</span> <span class="s1">&#39;pseudogene&#39;</span> <span class="ow">in</span> <span class="n">gene_type</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;pseudogenes&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">gene</span> <span class="o">==</span> <span class="n">gene_name</span><span class="p">:</span>
+            <span class="n">new_line</span> <span class="o">=</span> <span class="s1">&#39;</span><span class="se">\t</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="mi">4</span><span class="p">:])</span>
+            <span class="k">if</span> <span class="s1">&#39;transcript_id&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+                <span class="n">transcript_id</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">]</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">transcript_id</span> <span class="ow">in</span> <span class="n">isoforms</span><span class="p">:</span>
+                    <span class="n">features_report</span><span class="p">[</span><span class="s1">&#39;total_isoforms&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">features_report</span><span class="p">[</span><span class="s1">&#39;isoforms&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">transcript_id</span><span class="p">)</span>
+            <span class="n">features_report</span><span class="p">[</span><span class="s1">&#39;features&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">new_line</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">features_report</span></div>
+
+<div class="viewcode-block" id="get_ensembl_refseq"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.get_ensembl_refseq">[docs]</a><span class="k">def</span> <span class="nf">get_ensembl_refseq</span><span class="p">(</span><span class="n">gencode_refseq</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">ensembl_refseq</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+
+    <span class="k">with</span> <span class="n">gzip</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">gencode_refseq</span><span class="p">,</span><span class="s1">&#39;rt&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">tmp</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">enst_full</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">refseq</span>    <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;.*(?=\.)&quot;</span><span class="p">,</span> <span class="n">enst_full</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                <span class="n">enst</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">ensembl_refseq</span><span class="p">[</span><span class="n">enst</span><span class="p">]</span><span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+            <span class="n">ensembl_refseq</span><span class="p">[</span><span class="n">enst</span><span class="p">][</span><span class="s1">&#39;enst_full&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">enst_full</span>
+            <span class="n">ensembl_refseq</span><span class="p">[</span><span class="n">enst</span><span class="p">][</span><span class="s1">&#39;refseq&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">refseq</span>
+    <span class="k">return</span> <span class="n">ensembl_refseq</span></div>
+
+<div class="viewcode-block" id="read_mane_isoforms"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.read_mane_isoforms">[docs]</a><span class="k">def</span> <span class="nf">read_mane_isoforms</span><span class="p">(</span><span class="n">mane_gff</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">mane_dict</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">gzip</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">mane_gff</span><span class="p">,</span><span class="s1">&#39;rt&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">tmp</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">info</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span>
+            <span class="n">info_dict</span> <span class="o">=</span> <span class="n">parse_gff_info</span><span class="p">(</span><span class="s2">&quot;;&quot;</span><span class="p">,</span> <span class="n">info</span><span class="p">)</span>
+
+            <span class="n">transcript_id</span>  <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+            <span class="k">if</span> <span class="s1">&#39;transcript_id&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+                <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^(.*?)\_&quot;</span><span class="p">,</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">])</span>
+                <span class="n">transcript_id</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                    <span class="n">transcript_id</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+            <span class="n">transcript_id_noversion</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+            <span class="k">if</span> <span class="s1">&#39;transcript_id&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+                <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;.*(?=\.)&quot;</span><span class="p">,</span> <span class="n">transcript_id</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                    <span class="n">transcript_id_noversion</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">refseq_id</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+            <span class="k">if</span> <span class="s1">&#39;Dbxref&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+                <span class="n">refseq_id</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;Dbxref&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;RefSeq:&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+            <span class="n">mane_select</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+            <span class="n">mane_plus_clinical</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+            <span class="k">if</span> <span class="s1">&#39;tag&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+                <span class="n">tag</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;tag&#39;</span><span class="p">]</span>
+                <span class="k">if</span> <span class="s1">&#39;MANE&#39;</span> <span class="ow">in</span> <span class="n">tag</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="s1">&#39;MANE_Select&#39;</span> <span class="ow">in</span> <span class="n">tag</span><span class="p">:</span>
+                        <span class="n">mane_select</span> <span class="o">=</span> <span class="n">refseq_id</span>
+                    <span class="k">if</span> <span class="s1">&#39;MANE_Plus_Clinical&#39;</span> <span class="ow">in</span> <span class="n">tag</span><span class="p">:</span>
+                        <span class="n">mane_plus_clinical</span> <span class="o">=</span><span class="n">refseq_id</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="n">refseq_id</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">transcript_id_noversion</span> <span class="ow">in</span> <span class="n">mane_dict</span><span class="p">:</span>
+                <span class="n">mane_dict</span><span class="p">[</span><span class="n">transcript_id_noversion</span><span class="p">]</span><span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+                <span class="n">mane_dict</span><span class="p">[</span><span class="n">transcript_id_noversion</span><span class="p">][</span><span class="s1">&#39;MANE_Select&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">mane_select</span>
+                <span class="n">mane_dict</span><span class="p">[</span><span class="n">transcript_id_noversion</span><span class="p">][</span><span class="s1">&#39;MANE_Plus_Clinical&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">mane_plus_clinical</span>
+    <span class="k">return</span> <span class="n">mane_dict</span></div>
+
+<div class="viewcode-block" id="read_lrg_isoforms"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.read_lrg_isoforms">[docs]</a><span class="k">def</span> <span class="nf">read_lrg_isoforms</span><span class="p">(</span><span class="n">lrg_txt</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">lrg_transcripts</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">lrg_txt</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+        <span class="c1"># Last modified: 30-03-2021@22:00:06</span>
+        <span class="c1"># LRG	HGNC_SYMBOL	REFSEQ_GENOMIC	LRG_TRANSCRIPT	REFSEQ_TRANSCRIPT	ENSEMBL_TRANSCRIPT	CCDS</span>
+        <span class="c1"># LRG_1	COL1A1	NG_007400.1	t1	NM_000088.3	ENST00000225964.10	CCDS11561.1</span>
+            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;#&quot;</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">tmp</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">lrg_id</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">lrg_transcript</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+            <span class="n">tmp_refseq</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;.&quot;</span><span class="p">)</span>
+            <span class="n">refseq_id</span>  <span class="o">=</span> <span class="n">tmp_refseq</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">tmp_enst</span> <span class="o">=</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;.&quot;</span><span class="p">)</span>
+            <span class="n">enst_id</span>  <span class="o">=</span> <span class="n">tmp_enst</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">enst_id</span> <span class="ow">in</span> <span class="n">lrg_transcripts</span><span class="p">:</span>
+                <span class="n">lrg_transcripts</span><span class="p">[</span><span class="n">enst_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+                <span class="n">lrg_transcripts</span><span class="p">[</span><span class="n">enst_id</span><span class="p">][</span><span class="s1">&#39;LRG_ID&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">lrg_id</span>
+                <span class="n">lrg_transcripts</span><span class="p">[</span><span class="n">enst_id</span><span class="p">][</span><span class="s1">&#39;LRG_TRANSCRIPT&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">lrg_transcript</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">lrg_transcripts</span></div>
+
+<div class="viewcode-block" id="annotate_accessible_genes"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.annotate_accessible_genes">[docs]</a><span class="k">def</span> <span class="nf">annotate_accessible_genes</span><span class="p">(</span><span class="n">capture_bed</span><span class="p">,</span> <span class="n">gencode_genes_gff</span><span class="p">,</span> <span class="n">gencode_all_gff</span><span class="p">,</span> <span class="n">ann_options</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">        BED is 0-based (chr 0 100)</span>
+<span class="sd">        GFF3 is 1-based (chr 1 100)</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">annotation_report_dict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;total_genes&#39;</span>        <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;protein_coding&#39;</span>     <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;pct_protein_coding&#39;</span> <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;other_genes&#39;</span>        <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;total_isoforms&#39;</span>     <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;covered_isoforms&#39;</span>   <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;covered_exons&#39;</span>      <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;annotated_regions&#39;</span>  <span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s1">&#39;unannotated_regions&#39;</span><span class="p">:</span> <span class="mi">0</span>
+    <span class="p">}</span>
+
+    <span class="c1"># Keys corresponds to ensembl transcripts, values to MANE Select/Plus clinical</span>
+    <span class="n">mane_isoforms</span><span class="p">:</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span> <span class="o">=</span> <span class="n">read_mane_isoforms</span><span class="p">(</span><span class="n">current_app</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;MANE_GRCH37&#39;</span><span class="p">])</span>
+
+    <span class="c1"># Keys corresponds to ensembl transcripts, value to lrg isoform</span>
+    <span class="n">lrg_isoforms</span><span class="p">:</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span> <span class="o">=</span> <span class="n">read_lrg_isoforms</span><span class="p">(</span><span class="n">current_app</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;LRG_TRANSCRIPTS&#39;</span><span class="p">])</span>
+
+    <span class="c1"># Genes overlapping to the panel design</span>
+    <span class="n">genes_dict</span><span class="p">:</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span> <span class="o">=</span> <span class="n">get_overlapping_genes</span><span class="p">(</span><span class="n">capture_bed</span><span class="p">,</span> <span class="n">gencode_genes_gff</span><span class="p">,</span> <span class="n">ann_options</span><span class="p">)</span>
+
+    <span class="n">target_genes_tmp_bed</span> <span class="o">=</span> <span class="n">capture_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.tmp.only.genes.bed&quot;</span><span class="p">)</span>
+    <span class="n">o</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">target_genes_tmp_bed</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">coordinate</span> <span class="ow">in</span> <span class="n">genes_dict</span><span class="p">[</span><span class="s1">&#39;coordinates&#39;</span><span class="p">]:</span>
+        <span class="n">o</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">coordinate</span><span class="o">+</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">o</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="n">target_genes_bed</span> <span class="o">=</span> <span class="n">capture_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.only.genes.bed&quot;</span><span class="p">)</span>
+    <span class="n">cmd</span> <span class="o">=</span> <span class="s1">&#39;sort -V </span><span class="si">{}</span><span class="s1"> | uniq | cut -f 1,2,3,4 &gt; </span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">target_genes_tmp_bed</span><span class="p">,</span> <span class="n">target_genes_bed</span><span class="p">)</span>
+    <span class="n">p1</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">shell</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span>
+    <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">target_genes_tmp_bed</span><span class="p">)</span>
+
+    <span class="c1"># Get individual genes features such as exon, CDS, UTR.</span>
+    <span class="n">features_dict</span> <span class="o">=</span> <span class="n">get_gene_features</span><span class="p">(</span><span class="n">target_genes_bed</span><span class="p">,</span> <span class="n">gencode_all_gff</span><span class="p">,</span> <span class="n">ann_options</span><span class="p">)</span>
+    <span class="n">annotation_report_dict</span><span class="p">[</span><span class="s1">&#39;total_isoforms&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">features_dict</span><span class="p">[</span><span class="s1">&#39;total_isoforms&#39;</span><span class="p">]</span>
+    <span class="n">all_features_bed</span> <span class="o">=</span> <span class="n">capture_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.all.gene.features.bed&quot;</span><span class="p">)</span>
+    <span class="n">o</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">all_features_bed</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">exon</span> <span class="ow">in</span> <span class="n">features_dict</span><span class="p">[</span><span class="s1">&#39;features&#39;</span><span class="p">]:</span>
+        <span class="n">o</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">exon</span><span class="o">+</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">o</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="c1"># Closest gene to each targeted region</span>
+    <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;close_genes&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">True</span><span class="p">:</span>
+
+        <span class="n">closest_genes_bed</span><span class="p">,</span> <span class="n">closest_genes_dict</span> <span class="o">=</span> <span class="n">annotate_close_genes</span><span class="p">(</span><span class="n">capture_bed</span><span class="p">,</span>
+                    <span class="n">gencode_genes_gff</span><span class="p">,</span>
+                    <span class="n">current_app</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s1">&#39;HG19_CHROMOSOMES&#39;</span><span class="p">],</span>
+                    <span class="n">ann_options</span><span class="p">)</span>
+
+    <span class="n">gene_structure</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">roi_summary</span>    <span class="o">=</span> <span class="n">bed_to_dict</span><span class="p">(</span><span class="n">capture_bed</span><span class="p">)</span>
+
+    <span class="n">a</span> <span class="o">=</span> <span class="n">pybedtools</span><span class="o">.</span><span class="n">BedTool</span><span class="p">(</span><span class="n">all_features_bed</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">pybedtools</span><span class="o">.</span><span class="n">BedTool</span><span class="p">(</span><span class="n">capture_bed</span><span class="p">)</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">intersect</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">wao</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">covered_exons</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
+        <span class="n">feature</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+        <span class="c1"># print(feature + &quot; &quot; + result[8])</span>
+        <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;UTR&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">feature</span> <span class="o">==</span> <span class="s1">&#39;exon&#39;</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="n">info_dict</span> <span class="o">=</span> <span class="n">parse_gff_info</span><span class="p">(</span><span class="s2">&quot;;&quot;</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="mi">8</span><span class="p">])</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="s1">&#39;gene_name&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;feature&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">feature</span>
+        <span class="n">gene_name</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_name&#39;</span><span class="p">]</span>
+        <span class="n">gene_id</span>   <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+
+        <span class="k">if</span> <span class="s1">&#39;gene_id&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^(.*?)\_&quot;</span><span class="p">,</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_id&#39;</span><span class="p">])</span>
+            <span class="n">gene_id</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_id&#39;</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                <span class="n">gene_id</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">transcript_id</span>  <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="k">if</span> <span class="s1">&#39;transcript_id&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^(.*?)\_&quot;</span><span class="p">,</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">])</span>
+            <span class="n">transcript_id</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                <span class="n">transcript_id</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="n">transcript_id_noversion</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="k">if</span> <span class="s1">&#39;transcript_id&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;.*(?=\.)&quot;</span><span class="p">,</span> <span class="n">transcript_id</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                <span class="n">transcript_id_noversion</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+        <span class="n">gene_type</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_type&#39;</span><span class="p">]</span>
+        <span class="n">transcript_name</span><span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;transcript_name&#39;</span><span class="p">]</span>
+        <span class="n">protein_id</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">exon_number</span><span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">exon_id</span>    <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">raw_exon_id</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;exon_id&#39;</span><span class="p">]</span>
+        <span class="n">tag</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+        <span class="k">if</span> <span class="s1">&#39;exon_id&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;^(.*?)\_&quot;</span><span class="p">,</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;exon_id&#39;</span><span class="p">])</span>
+            <span class="n">exon_id</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;exon_id&#39;</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                <span class="n">exon_id</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s1">&#39;exon_number&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+            <span class="n">exon_number</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;exon_number&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s1">&#39;protein_id&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+            <span class="n">protein_id</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;protein_id&#39;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s1">&#39;tag&#39;</span> <span class="ow">in</span> <span class="n">info_dict</span><span class="p">:</span>
+            <span class="n">tag</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;tag&#39;</span><span class="p">]</span>
+        <span class="n">is_appris</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="s1">&#39;appris_principal_1&#39;</span> <span class="ow">in</span> <span class="n">tag</span><span class="p">:</span>
+            <span class="n">is_appris</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="n">is_mane</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="s1">&#39;MANE_Select&#39;</span> <span class="ow">in</span> <span class="n">tag</span><span class="p">:</span>
+            <span class="n">is_mane</span> <span class="o">=</span> <span class="mi">1</span>
+
+        <span class="c1"># From GENCODE feature coordinates</span>
+        <span class="n">exon_chr</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">exon_start</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+        <span class="n">exon_end</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>
+
+        <span class="c1"># From panel regions coordinates</span>
+        <span class="n">region_chr</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">9</span><span class="p">]</span>
+        <span class="n">region_start</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">10</span><span class="p">]</span>
+        <span class="n">region_end</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">11</span><span class="p">]</span>
+        <span class="n">region_info</span>  <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">12</span><span class="p">]</span>
+        <span class="n">region_coord</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="mi">9</span><span class="p">:</span><span class="mi">13</span><span class="p">])</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">gene_name</span> <span class="ow">in</span> <span class="n">gene_structure</span><span class="p">:</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;gene_name&#39;</span><span class="p">]</span>  <span class="o">=</span> <span class="n">gene_name</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;gene_id&#39;</span><span class="p">]</span>    <span class="o">=</span> <span class="n">gene_id</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;gene_type&#39;</span><span class="p">]</span>  <span class="o">=</span> <span class="n">gene_type</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;protein_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">protein_id</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">]</span><span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">transcript_id</span> <span class="ow">in</span> <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">]:</span>
+
+            <span class="n">t_model</span> <span class="o">=</span> <span class="n">TranscriptModels</span><span class="o">.</span><span class="n">query</span>\
+                <span class="o">.</span><span class="n">filter_by</span><span class="p">(</span><span class="n">Enst_id</span><span class="o">=</span><span class="n">transcript_id_noversion</span><span class="p">)</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+
+            <span class="n">external_refs</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s1">&#39;refseq_id&#39;</span><span class="p">:</span> <span class="s1">&#39;.&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;mane_select&#39;</span><span class="p">:</span> <span class="s1">&#39;.&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;mane_plus_clinical&#39;</span><span class="p">:</span> <span class="s1">&#39;.&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;lrg_id&#39;</span><span class="p">:</span> <span class="s1">&#39;.&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;lrg_transcript&#39;</span><span class="p">:</span> <span class="s1">&#39;.&#39;</span><span class="p">,</span>
+            <span class="p">}</span>
+
+            <span class="k">if</span> <span class="n">t_model</span><span class="p">:</span>
+                <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;refseq_id&#39;</span><span class="p">]</span>      <span class="o">=</span> <span class="n">t_model</span><span class="o">.</span><span class="n">Refseq_cds_complete</span>
+                <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;mane_select&#39;</span><span class="p">]</span>    <span class="o">=</span> <span class="n">t_model</span><span class="o">.</span><span class="n">Mane_select</span>
+                <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;mane_plus_clinical&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">t_model</span><span class="o">.</span><span class="n">Mane_plus_clinical</span>
+                <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;lrg_id&#39;</span><span class="p">]</span>         <span class="o">=</span> <span class="n">t_model</span><span class="o">.</span><span class="n">Lrg_id</span>
+                <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;lrg_transcript&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">t_model</span><span class="o">.</span><span class="n">Lrg_transcript</span>
+
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;total_exons&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;full_covered_exons&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;name&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">transcript_name</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;is_appris&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">is_appris</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;is_mane&#39;</span><span class="p">]</span>   <span class="o">=</span> <span class="n">is_mane</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;gene_name&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">gene_name</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;gene_id&#39;</span><span class="p">]</span>   <span class="o">=</span> <span class="n">gene_id</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;refseq&#39;</span><span class="p">]</span>    <span class="o">=</span> <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;refseq_id&#39;</span><span class="p">]</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;MANE_Select&#39;</span><span class="p">]</span><span class="o">=</span> <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;mane_select&#39;</span><span class="p">]</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;MANE_Plus_Clinical&#39;</span><span class="p">]</span><span class="o">=</span> <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;mane_plus_clinical&#39;</span><span class="p">]</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;LRG&#39;</span><span class="p">]</span><span class="o">=</span> <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;lrg_id&#39;</span><span class="p">]</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;LRG_t&#39;</span><span class="p">]</span><span class="o">=</span> <span class="n">external_refs</span><span class="p">[</span><span class="s1">&#39;lrg_transcript&#39;</span><span class="p">]</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;transcript_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">transcript_id</span>
+
+            <span class="c1"># Check MANE select and Mane plus clinical isoforms</span>
+            <span class="k">if</span> <span class="n">transcript_id_noversion</span> <span class="ow">in</span> <span class="n">mane_isoforms</span><span class="p">:</span>
+                <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;MANE_Select&#39;</span><span class="p">]</span> \
+                    <span class="o">=</span> <span class="n">mane_isoforms</span><span class="p">[</span><span class="n">transcript_id_noversion</span><span class="p">][</span><span class="s1">&#39;MANE_Select&#39;</span><span class="p">]</span>
+                <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;MANE_Plus_Clinical&#39;</span><span class="p">]</span> \
+                    <span class="o">=</span> <span class="n">mane_isoforms</span><span class="p">[</span><span class="n">transcript_id_noversion</span><span class="p">][</span><span class="s1">&#39;MANE_Plus_Clinical&#39;</span><span class="p">]</span>
+
+            <span class="c1"># Check LRG isoform id&#39;s and transcript numbers</span>
+            <span class="k">if</span> <span class="n">transcript_id_noversion</span> <span class="ow">in</span> <span class="n">lrg_isoforms</span><span class="p">:</span>
+                <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;LRG&#39;</span><span class="p">]</span> \
+                    <span class="o">=</span> <span class="n">lrg_isoforms</span><span class="p">[</span><span class="n">transcript_id_noversion</span><span class="p">][</span><span class="s1">&#39;LRG_ID&#39;</span><span class="p">]</span>
+                <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;LRG_t&#39;</span><span class="p">]</span> \
+                    <span class="o">=</span> <span class="n">lrg_isoforms</span><span class="p">[</span><span class="n">transcript_id_noversion</span><span class="p">][</span><span class="s1">&#39;LRG_TRANSCRIPT&#39;</span><span class="p">]</span>
+
+        <span class="n">exon_coordinates</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;</span><span class="si">{}</span><span class="s2">:</span><span class="si">{}</span><span class="s2">-</span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">result</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">result</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">region_start</span> <span class="o">==</span> <span class="s2">&quot;-1&quot;</span> <span class="ow">or</span> <span class="n">region_end</span> <span class="o">==</span> <span class="s2">&quot;-1&quot;</span><span class="p">:</span>
+            <span class="n">pct_covered</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">pct_covered</span> <span class="o">=</span> <span class="n">get_exon_overlap</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">exon_start</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">exon_end</span><span class="p">),</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">region_start</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">region_end</span><span class="p">))</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">exon_id</span> <span class="ow">in</span> <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;UTR&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">feature</span> <span class="o">==</span> <span class="s2">&quot;exon&quot;</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">pct_covered</span> <span class="o">==</span> <span class="mi">100</span><span class="p">:</span>
+                        <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;full_covered_exons&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">feature</span> <span class="o">==</span> <span class="s2">&quot;CDS&quot;</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">pct_covered</span> <span class="o">==</span> <span class="mi">100</span><span class="p">:</span>
+                        <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;full_covered_exons&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;total_exons&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;exon_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">exon_id</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;coordinates&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">exon_coordinates</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;pct_covered&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">pct_covered</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;exon_number&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">exon_number</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;tag&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tag</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;UTR&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">feature</span> <span class="o">==</span> <span class="s2">&quot;exon&quot;</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">pct_covered</span> <span class="o">==</span> <span class="mi">100</span><span class="p">:</span>
+                        <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;full_covered_exons&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># if feature == &quot;CDS&quot;:</span>
+                <span class="k">if</span> <span class="n">feature</span> <span class="o">==</span> <span class="s1">&#39;CDS&#39;</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">pct_covered</span> <span class="o">==</span> <span class="mi">100</span><span class="p">:</span>
+                        <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;full_covered_exons&#39;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">]:</span>
+                <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;exon_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">exon_id</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;coordinates&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">exon_coordinates</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;pct_covered&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">pct_covered</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;exon_number&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">exon_number</span>
+            <span class="n">gene_structure</span><span class="p">[</span><span class="n">gene_name</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;exons&#39;</span><span class="p">][</span><span class="n">exon_id</span><span class="p">][</span><span class="n">feature</span><span class="p">][</span><span class="s1">&#39;tag&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tag</span>
+
+        <span class="k">if</span> <span class="n">region_coord</span> <span class="ow">in</span> <span class="n">roi_summary</span> <span class="ow">and</span> <span class="n">pct_covered</span> <span class="o">==</span> <span class="mi">100</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">feature</span> <span class="o">==</span> <span class="s2">&quot;exon&quot;</span><span class="p">:</span>
+                <span class="n">annotation_report_dict</span><span class="p">[</span><span class="s1">&#39;covered_exons&#39;</span><span class="p">]</span> <span class="o">+=</span><span class="mi">1</span>
+                <span class="n">roi_summary</span><span class="p">[</span><span class="n">region_coord</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">info_dict</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">feature</span> <span class="o">==</span> <span class="s2">&quot;CDS&quot;</span><span class="p">:</span>
+                <span class="n">roi_summary</span><span class="p">[</span><span class="n">region_coord</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">info_dict</span><span class="p">))</span>
+            <span class="k">if</span> <span class="s1">&#39;UTR&#39;</span> <span class="ow">in</span> <span class="n">feature</span><span class="p">:</span>
+                <span class="n">roi_summary</span><span class="p">[</span><span class="n">region_coord</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">info_dict</span><span class="p">))</span>
+
+    <span class="n">roi_summary_extended</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">roi_summary_extended</span><span class="p">[</span><span class="s1">&#39;annotated&#39;</span><span class="p">]</span>     <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="n">roi_summary_extended</span><span class="p">[</span><span class="s1">&#39;non_annotated&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+
+    <span class="n">all_panel_features_bed</span> <span class="o">=</span> <span class="n">capture_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.all.panel.features.bed&quot;</span><span class="p">)</span>
+    <span class="n">o_bed</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">all_panel_features_bed</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">region</span> <span class="ow">in</span>  <span class="n">roi_summary</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">roi_summary</span><span class="p">[</span><span class="n">region</span><span class="p">]:</span>
+            <span class="n">annotation_report_dict</span><span class="p">[</span><span class="s1">&#39;unannotated_regions&#39;</span><span class="p">]</span><span class="o">+=</span><span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">annotation_report_dict</span><span class="p">[</span><span class="s1">&#39;annotated_regions&#39;</span><span class="p">]</span><span class="o">+=</span><span class="mi">1</span>
+        <span class="n">o_bed</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">region</span><span class="o">+</span><span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="o">+</span><span class="nb">str</span><span class="p">(</span><span class="n">roi_summary</span><span class="p">[</span><span class="n">region</span><span class="p">])</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="n">tmp</span> <span class="o">=</span> <span class="n">region</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">coordinate_str</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;</span><span class="si">{}</span><span class="s2">:</span><span class="si">{}</span><span class="s2">-</span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">tmp</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">tmp</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+
+        <span class="k">for</span> <span class="n">item_str</span> <span class="ow">in</span> <span class="n">roi_summary</span><span class="p">[</span><span class="n">region</span><span class="p">]:</span>
+            <span class="n">item_dict</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">item_str</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">item_dict</span><span class="p">:</span>
+                <span class="n">item_dict</span><span class="p">[</span><span class="s1">&#39;is_annotated&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;true&quot;</span>
+                <span class="n">item_dict</span><span class="p">[</span><span class="s1">&#39;region_id&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">coordinate_str</span>
+                <span class="n">item_dict</span><span class="p">[</span><span class="s1">&#39;closest_genes&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">closest_genes_dict</span><span class="p">[</span><span class="n">coordinate_str</span><span class="p">]</span>
+                <span class="n">roi_summary_extended</span><span class="p">[</span><span class="s1">&#39;annotated&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item_dict</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">roi_summary</span><span class="p">[</span><span class="n">region</span><span class="p">]:</span>
+            <span class="n">unnanon_dict</span> <span class="o">=</span>  <span class="p">{</span>
+                <span class="s1">&#39;region_id&#39;</span> <span class="p">:</span> <span class="n">coordinate_str</span><span class="p">,</span>
+                <span class="s1">&#39;is_annotated&#39;</span><span class="p">:</span> <span class="s2">&quot;false&quot;</span><span class="p">,</span>
+                <span class="s1">&#39;closest_genes&#39;</span><span class="p">:</span> <span class="n">closest_genes_dict</span><span class="p">[</span><span class="n">coordinate_str</span><span class="p">]</span>
+            <span class="p">}</span>
+            <span class="n">roi_summary_extended</span><span class="p">[</span><span class="s1">&#39;non_annotated&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">unnanon_dict</span><span class="p">)</span>
+    <span class="n">o_bed</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="n">all_panel_features_json</span><span class="o">=</span> <span class="n">all_panel_features_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.json&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">all_panel_features_json</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">jf</span><span class="p">:</span>
+        <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">roi_summary_extended</span><span class="p">,</span> <span class="n">jf</span><span class="p">)</span>
+
+    <span class="n">gene_structure</span><span class="p">,</span> <span class="n">covered_isoforms</span> <span class="o">=</span> <span class="n">remove_non_captured_genes</span><span class="p">(</span><span class="n">gene_structure</span><span class="p">)</span>
+
+    <span class="c1"># Rewrite gene_structure as a list of dicts</span>
+    <span class="n">new_gene_structure</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">&#39;genes&#39;</span><span class="p">:</span> <span class="p">[]</span>
+    <span class="p">}</span>
+    <span class="k">for</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">gene_structure</span><span class="p">:</span>
+        <span class="n">new_gene_structure</span><span class="p">[</span><span class="s1">&#39;genes&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gene_structure</span><span class="p">[</span><span class="n">gene</span><span class="p">])</span>
+
+    <span class="n">gene_struct_json</span> <span class="o">=</span> <span class="n">capture_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.genes.transcripts.json&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">gene_struct_json</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">outf</span><span class="p">:</span>
+        <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">new_gene_structure</span><span class="p">,</span> <span class="n">outf</span><span class="p">)</span>
+
+    <span class="n">annotation_report_dict</span><span class="p">[</span><span class="s1">&#39;covered_isoforms&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">covered_isoforms</span>
+
+    <span class="k">return</span> <span class="n">annotation_report_dict</span><span class="p">,</span> <span class="n">new_gene_structure</span></div>
+
+<div class="viewcode-block" id="remove_non_captured_genes"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.remove_non_captured_genes">[docs]</a><span class="k">def</span> <span class="nf">remove_non_captured_genes</span><span class="p">(</span><span class="n">gene_dict</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">total_transcripts_covered</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">genes_to_remove</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">gene_dict</span><span class="p">:</span>
+        <span class="n">num_transcripts_covered</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">transcript_id</span> <span class="ow">in</span> <span class="n">gene_dict</span><span class="p">[</span><span class="n">gene</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">]:</span>
+            <span class="n">full_covered_exons</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">gene_dict</span><span class="p">[</span><span class="n">gene</span><span class="p">][</span><span class="s1">&#39;transcripts&#39;</span><span class="p">][</span><span class="n">transcript_id</span><span class="p">][</span><span class="s1">&#39;full_covered_exons&#39;</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">full_covered_exons</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">num_transcripts_covered</span><span class="o">+=</span><span class="mi">1</span>
+                <span class="n">total_transcripts_covered</span><span class="o">+=</span><span class="mi">1</span>
+        <span class="k">if</span> <span class="n">num_transcripts_covered</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">genes_to_remove</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gene</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">gene</span> <span class="ow">in</span> <span class="n">genes_to_remove</span><span class="p">:</span>
+        <span class="k">del</span> <span class="n">gene_dict</span><span class="p">[</span><span class="n">gene</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">gene_dict</span><span class="p">,</span> <span class="n">total_transcripts_covered</span></div>
+
+<div class="viewcode-block" id="annotate_close_genes"><a class="viewcode-back" href="../../../app.wizard.html#app.wizard.gene_panels.annotate_close_genes">[docs]</a><span class="k">def</span> <span class="nf">annotate_close_genes</span><span class="p">(</span><span class="n">input_bed</span><span class="p">,</span> <span class="n">gencode_genes</span><span class="p">,</span> <span class="n">genome_chromosomes</span><span class="p">,</span> <span class="n">ann_options</span><span class="p">):</span>
+    <span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="n">closest_bed</span> <span class="o">=</span> <span class="n">input_bed</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.bed&quot;</span><span class="p">,</span> <span class="s2">&quot;.closest.genes.bed&quot;</span><span class="p">)</span>
+
+    <span class="n">a</span> <span class="o">=</span> <span class="n">pybedtools</span><span class="o">.</span><span class="n">BedTool</span><span class="p">(</span><span class="n">input_bed</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">pybedtools</span><span class="o">.</span><span class="n">BedTool</span><span class="p">(</span><span class="n">gencode_genes</span><span class="p">)</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">closest</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">g</span><span class="o">=</span><span class="n">genome_chromosomes</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">saveas</span><span class="p">(</span><span class="n">closest_bed</span><span class="p">)</span>
+    <span class="n">closest_genes_dict</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
+        <span class="n">region_chr</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">region_start</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">region_end</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+        <span class="n">region_info</span>  <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+        <span class="n">region_coord</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="se">\t</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">])</span>
+        <span class="n">region_coord</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;</span><span class="si">{}</span><span class="s2">:</span><span class="si">{}</span><span class="s2">-</span><span class="si">{}</span><span class="s2">&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">result</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">result</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">region_coord</span> <span class="ow">in</span> <span class="n">closest_genes_dict</span><span class="p">:</span>
+            <span class="n">closest_genes_dict</span><span class="p">[</span><span class="n">region_coord</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+
+        <span class="n">info_dict</span> <span class="o">=</span> <span class="n">parse_gff_info</span><span class="p">(</span><span class="n">sep</span><span class="o">=</span><span class="s2">&quot;;&quot;</span><span class="p">,</span> <span class="n">info_field</span><span class="o">=</span><span class="n">result</span><span class="p">[</span><span class="mi">12</span><span class="p">])</span>
+        <span class="n">gene_name</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_name&#39;</span><span class="p">]</span>
+        <span class="n">gene_type</span> <span class="o">=</span> <span class="n">info_dict</span><span class="p">[</span><span class="s1">&#39;gene_type&#39;</span><span class="p">]</span>
+
+        <span class="k">if</span> <span class="n">gene_type</span> <span class="o">==</span> <span class="s1">&#39;protein_coding&#39;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;protein_coding&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="k">elif</span> <span class="s1">&#39;RNA&#39;</span> <span class="ow">in</span> <span class="n">gene_type</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;lnc_rna&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="k">elif</span> <span class="s1">&#39;pseudogene&#39;</span> <span class="ow">in</span> <span class="n">gene_type</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ann_options</span><span class="p">[</span><span class="s1">&#39;pseudogenes&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">continue</span>
+
+        <span class="n">distance</span>  <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">entry_dict</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">&#39;gene_name&#39;</span><span class="p">:</span> <span class="n">gene_name</span><span class="p">,</span>
+            <span class="s1">&#39;distance&#39;</span><span class="p">:</span> <span class="n">distance</span>
+        <span class="p">}</span>
+        <span class="n">closest_genes_dict</span><span class="p">[</span><span class="n">region_coord</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">entry_dict</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">closest_bed</span><span class="p">,</span> <span class="n">closest_genes_dict</span></div>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2022, GENCARDIO.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

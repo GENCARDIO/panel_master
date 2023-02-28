@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block body %}
+
+
+<div class="d-flex justify-content-center">
+
+  <div class="container-fluid rounded mt-4" style="background-color:white; width:60%">
+      <div class="stepper-wrapper" style="margin:0 auto;width:80%">
+        <div class="stepper-item current">
+          <div class="step-counter">1</div>
+          <div class="step-name active" >Nou panell</div>
+        </div>
+        <div class="stepper-item">
+          <div class="step-counter">2</div>
+          <div class="step-name inactive">Anotació Genòmica</div>
+        </div>
+        <div class="stepper-item">
+          <div class="step-counter">3</div>
+          <div class="step-name inactive">Selecció Gen-Isoforma</div>
+        </div>
+        <div class="stepper-item">
+          <div class="step-counter">4</div>
+          <div class="step-name inactive">Regions d'anàlisi</div>
+        </div>
+        <div class="stepper-item">
+          <div class="step-counter">5</div>
+          <div class="step-name inactive">Finalitza</div>
+        </div>
+    </div>
+    <div class="container mt-3" style="width:100%; float:right;">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+          {% for category,message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              <span>{{ message }}</span>
+              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                  <span aria-hidden="true">&times;</span>
+              </button>
+              <br>
+          </div>
+          {% endfor %}
+      {% endif %}
+      {% endwith %}
+    </div>
+    <div class="card card-body border-0 mt-3" style="margin:0 auto;width:70%;background-color:rgb(248, 248, 248);">
+
+     <form method="POST" enctype="multipart/form-data" id="register_panel_form">
+       <h2 class="card-title">Nou panell</h2>
+       <hr>
+
+      <div class="row">
+        <div class="col-6">
+           <div style="width:100%;margin:0 auto;">
+              <label for="panel_id1"><b>Nom panell<a style="color:red">*</a></b></label>
+              <div class="input-group mb-3">
+                  <input id="panel_name_input" type="text" value="" name="panel_name" class="form-control"  required></input>
+              </div>
+
+           </div>
+        </div>
+        <div class="col-6">
+          <div style="width:100%;margin:0 auto;">
+                <label for="panel_version"><b>Versió</b></label>
+                <div class="input-group mb-3">
+                    <input type="text" value="" name="panel_version" class="form-control"></input>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+            <div style="width:100%;margin:0 auto;">
+                <label for="panel_id1"><b>Id1</b></label>
+                <div class="input-group mb-3">
+                    <input type="text" value="" name="panel_ext1_id" class="form-control"></input>
+                </div>
+             </div>
+        </div>
+        <div class="col">
+          <div style="width:100%;">
+              <label for="panel_id1"><b>Id2</b></label>
+              <div class="input-group mb-3">
+                  <input type="text" value="" name="panel_ext2_id" class="form-control"></input>
+              </div>
+            </div>
+        </div>
+      </div>
+     
+      <div class="row mt-3">
+        <div class="col">
+          <label for="elid"><b>ELID</b></label>
+          <div class="input-group mb-3">
+            <div class="input-group mb-3">
+              <input type="text" value="" name="elid" class="form-control"></input>
+          </div>
+          </div>
+        </div>
+
+        <div class="col">
+            <label for="panel_name"><b>Regions de captura (BED)<a style="color:red">*</a></b></label>
+            <div class="input-group mb-3">
+                <div class="custom-file" >
+                    <input id="panel_bed" type="file" name="panel_bed" class="custom-file-input" lang="ca" >
+                    <label class="custom-file-label" id="panel_label" for="panel_bed">Selecciona un fitxer BED de captura</label>
+                </div>
+            </div>
+        </div>
+      </div>
+        <div class ="row mt-2">
+          <div id="error_messages" style="display:none; margin-left:15px;">
+            <div id="output" class="alert alert-warning alert-dismissible fade show" >
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="false">&times;</span>
+                </button>
+            </div>
+          </div>
+
+          <div class="col">
+              <button class="btn btn-primary float-right" id="submit_new_panel" type="submit" href="">Següent</button>
+          </div>
+        </div>
+     </form>
+    </div>
+
+</div>
+{% block script %}
+ <script>
+
+    $(document).ready(function() {
+     	$('#submit_new_panel').click(function(e){
+
+        var form_data = $('#register_panel_form')[0];
+        var formData = new FormData(form_data);
+
+     		$.ajax({
+     			url: '/panel_register',
+     			data: formData,
+          processData:false,
+          contentType:false,
+          type: 'POST',
+          dataType: 'json',
+          success: function(resposta) {
+            console.log(resposta.panel_name)
+            window.location.href = "/panel_summary?panel_name="+resposta.panel_name;
+          },
+          error: function(resposta){
+            resposta_json = JSON.parse(resposta.responseText);
+            // $('#output').text(resposta_json.messages);
+            $('#output').empty();
+            $('#panel_name_input').css("border", "1px solid lightgrey")
+            $('#panel_label').css("border", "1px solid lightgrey")
+
+            for(var i = 0; i < resposta_json.messages.length; i++) {
+                var message = resposta_json.messages[i];
+                if (message.includes("panell")) {
+                  $('#panel_name_input').css("border", "1px solid #FF0000")
+                }
+                if (message.includes("BED")) {
+                  $('#panel_label').css("border", "1px solid #FF0000")
+                }
+                $('#output').append("<p> ERROR: "+ message + "</p>");
+            }
+            $('#error_messages').show();
+          }
+        });
+        e.preventDefault();
+
+     	});
+    });
+
+   $('#panel_bed').on('change',function(){
+       //get the file name
+       var fileName = $(this).val();
+       //replace the "Choose a file" label
+       $(this).next('.custom-file-label').html(fileName);
+   })
+
+ </script>
+{% endblock %}
+
+{% endblock body %}

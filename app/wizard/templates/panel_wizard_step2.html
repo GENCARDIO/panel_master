@@ -1,0 +1,588 @@
+{% extends "base.html" %}
+
+{% block body %}
+
+<div class="container-fluid rounded" style="margin-top:10px;background-color:white; width:65%">
+  <div class="stepper-wrapper" style="margin:0 auto;width:65%;">
+    <div class="stepper-item completed">
+      <div class="step-counter">1</div>
+      <div class="step-name inactive">Nou panell</div>
+    </div>
+    <div class="stepper-item completed">
+      <div class="step-counter">2</div>
+      <div class="step-name inactive">Anotació Genòmica</div>
+    </div>
+
+    <div class="stepper-item current">
+      <div class="step-counter">3</div>
+      <div class="step-name active">Selecció Gen-Isoforma</div>
+    </div>
+    <div class="stepper-item">
+      <div class="step-counter">4</div>
+      <div class="step-name inactive">Regions d'anàlisi</div>
+    </div>
+    <div class="stepper-item">
+      <div class="step-counter">5</div>
+      <div class="step-name inactive">Finalitza</div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-center">
+
+  <div class="container-fluid rounded" style="margin-top:40px;margin-bottom:25px;background-color:white; width:75%">
+
+    <div class="container mt-3" style="width:100%; float:right;">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+          {% for category,message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              <span>{{ message }}</span>
+              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                  <span aria-hidden="true">&times;</span>
+              </button>
+              <br>
+          </div>
+          {% endfor %}
+      {% endif %}
+      {% endwith %}
+    </div>
+
+    <div class="modal" tabindex="-1" role="dialog" aria-hidden="true" id="modal_d3">
+       <div class="modal-dialog" style="width:100%;max-width:1500px;">
+         <div class="modal-content">
+           <div class="modal-header">
+             <h5 class="modal-title" id="modal_isoform_header"><b></b></h5>
+             <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+               <span aria-hidden="true">&times;</span>
+             </button>
+           </div>
+           <div class="modal-body" style="margin:0 auto;">
+             <div class="modal-body" id="modal_isoform_info" style="margin:0 auto;">
+             </div>
+             <div class="modal-body" id="gene_d3" style="display:block;margin:0 auto;">
+             </div>
+
+             <div class="modal-body" id="gtex" style="display:block;margin:0 auto;">
+             </div>
+
+           </div>
+           </div>
+       </div>
+     </div>
+
+     <form action="configure_analysis_regions" method="POST" enctype="multipart/form-data" id="isoform_form">
+       <div class="container-fluid rounded" style="background-color:rgb(248, 248, 248);witdh:100%;padding:20px;">
+
+       <div class="row">
+         <div class="col">
+            <h2 class="card-title">{{ panel_name }}</h2>
+         </div>
+         <div class="input-group form-inline d-none">
+             <input type="text"  name="panel_name" class="form-control-plaintext p-0 d-none" value="{{ panel_name }}" placeholder="{{ panel_name }}" readonly>
+         </div>
+         <hr>
+       </div>
+
+      </div>
+      <div class="container-fluid rounded" style="background-color:rgb(248, 248, 248);witdh:100%;padding:20px;">
+        <div class="row">
+          <div class="col">
+            <h4> Revisió de gens i isoformes</h4>
+          </div>
+        </div>
+        <div class="collapse show" id ="isoform_container">
+          <div class="row">
+
+           <div class="container-fluid pt-1 rounded" style="width:100%">
+               <table id="panel_genes_table" class="table table-striped table-bordered display nowrap" style="table-layout:fixed;width:100%;">
+                 <thead>
+                   <tr>
+                       <th style="display:none;">Gens</th>
+                       <th style="display:none;">Tipus</th>
+                       <th>Gens</th>
+                       <th>
+                         <div class="row">
+                            <div class="col-sm">
+                              GENCODE/Ensembl
+                            </div>
+                            <div class="col-sm">
+                              Coberts/Totals
+                            </div>
+                            <div class="col-sm">
+                              MANE Select
+                            </div>
+                            <div class="col-sm">
+                              MANE Plus clinical
+                            </div>
+                            <div class="col-sm">
+                              RefSeq CDS complete
+                            </div>
+                         </div>
+                       </th>
+                   </tr>
+                 </thead>
+                </table>
+           </div>
+          </div>
+        </div>
+      <div class ="row mt-2">
+        <div class="col">
+          <button class="btn btn-primary float-right" onclick="printTable();" type="submit" href="">Següent</button>
+        </div>
+      </div>
+     </div>
+     </form>
+  </div>
+
+</div>
+{% block script %}
+
+<script>
+
+  function printTable() {
+    let table = $('panel_genes_table').DataTable();
+    let data = table.rows().nodes().to$().find("input:checked");
+    console.log(data)
+    let table_rows = document.getElementById("panel_genes_table").rows;
+  }
+
+  function changeTextButton(btn_id) {
+    button = document.getElementById(btn_id);
+    button.innerHTML = "- Isoformes";
+  }
+
+  $(document).ready(function() {
+     var table = $('#panel_genes_table').DataTable( {
+     "processing":true,
+     "pageLength":5,
+     "language": {
+       "lengthMenu": "Mostra _MENU_ gens per pàgina",
+       "zeroRecords": "No s'han trobat gens",
+       "info": "Pàgina _PAGE_ de _PAGES_",
+       "infoEmpty": "No hi ha gens",
+       "infoFiltered": "(filtrats de _MAX_ total records)",
+       "sSearch" : "Cerca:"
+     },
+     "searchPanes": {
+       "title": "Selecciona un o més filtres",
+       "container" : "#search_panes",
+       "initCollapsed": true,
+     },
+     "ajax": {
+       "url": "{{ url_for('api_bp.panel_all_gene_structure', panel_name=panel_name) }}",
+       "dataSrc": "genes",
+       "type": "GET"
+     },
+     "columnDefs": [
+        {
+          "searchPanes": {
+            "layout":"columns-1",
+            "show":true
+          },
+          "targets":[0],
+        },
+        {
+          "searchPanes": {
+            "show":true
+          },
+          "targets":[1],
+        }
+     ],
+     "dom": "Pfrtip",
+     "scrollX":true,
+     "orderClasses":false,
+     // "scroller":true,
+     "paging":true,
+     "columns": [
+       { "data": "gene_name", "visible":false},
+       { "data": "gene_type", "visible":false},
+       { "data": "gene_name",
+         render:function(data) {
+          return '<div><i><b>'
+            + data
+            + '</b></i></div>'
+            + '<button type="button" class="btn btn-sm btn-outline-primary" id="button_remove_gene2">'
+            + '<i class="fas fa-trash fa-sm" style="color:dodgerblue;"></i>'
+            + '</button>'
+         },
+         "width" : "15%",
+       },
+       { "data": "transcripts",
+         render:function(data, gene_name) {
+
+           var markup = "";
+           for (var item in data) {
+             var test_viz = 'testViz(' + JSON.stringify(data[item]) + ');';
+             var mane_select = ".";
+             var mane_plus_clinical = ".";
+             var refseq_cds_complete = ".";
+
+             if (data[item]['refseq'] != '.') {
+               reseq_cds_complete = "";
+               const refseq_ids = data[item]['refseq'].split(",");
+               refseq_cds_complete = '<div class="d-flex flex-wrap"><small style="font-size:10px;"><b></b></small> ';
+               for (i = 0; i < refseq_ids.length; i++) {
+                 id = refseq_ids[i];
+                 refseq_cds_complete += '<span class="badge badge-pill badge-secondary" style="font-size:14px;margin-bottom:1px;">' + id + '</span>';
+               }
+               refseq_cds_complete += '</div>';
+             }
+
+             if (data[item]['MANE_Select'] != '.' && data[item]['MANE_Select'] != "" ) {
+                mane_select = "";
+                mane_select += '<span class="badge badge-pill badge-success" style="font-size:14px;">';
+                mane_select += data[item]['MANE_Select'] + '</span>';
+
+               markup += '<div>';
+               markup += '<div class="row">';
+                 markup += '<div class="col-sm">';
+                 markup += '<div class="custom-control custom-checkbox custom-control">';
+                 markup += '<input type="checkbox" class="custom-control-input" name="selected_isoforms" value=' + item + ' id='+ item + ' checked>';
+                 markup += '<label class="custom-control-label" for=' + item + '>';
+                 markup += '<a href="#/">' + item + '<br></a>';
+                 markup += '</div>';
+                 markup += '</div>';
+                 markup += '<div class="col-sm">';
+                 markup += '<div style="font-size:15px;margin:0px;padding:0px;"><b>' + data[item]['full_covered_exons'] + '/' + data[item]['total_exons'] + '</b><a style="text-decoration:none" href="#/" onclick=' + test_viz + '>  <i class="fa-solid fa-eye"></i></a></div><br>';
+                 markup += '</div>';
+                 markup += '<div class="col-sm">' + mane_select + '</div>';
+                 markup += '<div class="col-sm">' + mane_plus_clinical + '</div>';
+                 markup += '<div class="col-sm">' + refseq_cds_complete + '</div>';
+               markup += '</div></div></div>';
+               markup += '<a class="btn btn-outline-primary btn-sm" id="#button_' + data[item]['gene_name'] + '" onclick="changeTextButton(this)"; data-toggle="collapse" href=#' + data[item]['gene_name'] + ' role="button" aria-expanded="false" aria-controls=' + data[item]['gene_name'] + '>+ isoformes</a>';
+             }
+           }
+           markup += '<div class="collapse mt-3" id=' + data[item]['gene_name'] +' >';
+           for (var item in data) {
+             mane_plus_clinical = ".";
+             refseq_cds_complete = ".";
+
+             if (data[item]['MANE_Plus_Clinical'] != '.' && data[item]['MANE_Plus_Clinical'] != "") {
+              mane_plus_clinical = '<span class="badge badge-pill badge-info" style="font-size:14px;">' + data[item]['MANE_Plus_Clinical'] + ' </span>';
+             }
+
+             if (data[item]['MANE_Select'] == '.' || data[item]['MANE_Select'] == "" ) {
+               var reseq_cds_complete = ".";
+               if (data[item]['refseq'] != '.') {
+                 reseq_cds_complete = "";
+                 const refseq_ids = data[item]['refseq'].split(",");
+                 refseq_cds_complete = '<div class="d-flex flex-wrap"><small style="font-size:10px;"><b></b></small> ';
+                 for (i = 0; i < refseq_ids.length; i++) {
+                   id = refseq_ids[i];
+                   refseq_cds_complete += '<span class="badge badge-pill badge-secondary" style="font-size:14px;margin-bottom:1px;">' + id + '</span>';
+                 }
+                 refseq_cds_complete += '</div>';
+               }
+                markup += '<div class="row">';
+                 markup += '<div class="col-sm">';
+                  markup += '<div class="custom-control custom-checkbox custom-control">';
+                   markup += '<input type="checkbox" class="custom-control-input" name="selected_isoforms" value=' + item + ' id='+ item + '>';
+                   markup += '<label class="custom-control-label" for=' + item + '>';
+                   markup += '<a onclick=' + test_viz + ' href="#/">' + item + '<br></a>';
+                  markup += '</div>';
+                 markup += '</div>';
+
+                 markup += '<div class="col-sm">';
+                 markup += '<div style="font-size:15px;margin:0px;padding:0px;"><b>' + data[item]['full_covered_exons'] + '/' + data[item]['total_exons'] + '</b><a style="text-decoration:none" href="#/" onclick=' + test_viz + '>  <i class="fa-solid fa-eye"></i></a></div><br>';
+                 markup += '</div>';
+
+                 markup += '<div class="col-sm">.</div>';
+                 markup += '<div class="col-sm">' + mane_plus_clinical + '</div>';
+                 markup += '<div class="col-sm">' + refseq_cds_complete + '</div>';
+               markup += '</div>';
+              markup += '<hr style="margin:0px;padding:0px;">';
+             }
+           }
+           markup += '</div>';
+           return markup;
+         },
+         "width" : "90%",
+       },
+     ],
+     // order: [ 2, 'asc' ]
+    } );
+
+    // Handle form submission event
+    $('#isoform_form').on('submit', function(e){
+       var form = this;
+
+       // Encode a set of form elements from all pages as an array of names and values
+       var params = table.$('input,select').serializeArray();
+       for(var obj in params) {
+         console.log(obj);
+       }
+       // Iterate over all form elements
+       $.each(params, function(){
+          // If element doesn't exist in DOM
+          if(!$.contains(document, form[this.name])){
+             // Create a hidden element
+             $(form).append(
+                $('<input>')
+                   .attr('type', 'hidden')
+                   .attr('name', this.name)
+                   .val(this.value)
+             );
+          }
+       });
+    });
+  } );
+
+</script>
+
+<script>
+
+   $("#modal_d3").on("hidden.bs.modal", function(){
+       $("#gene_d3").html("");
+       $("#gtex").html("");
+   });
+
+   function gtexIsoformExpression(gene_id, transcript_id) {
+
+     const xhttp = new XMLHttpRequest();
+     const url = 'api/gtex/expression/'+ gene_id + '/' +  transcript_id;
+     xhttp.open('GET', url, false);
+     xhttp.send();
+     return JSON.parse(xhttp.responseText);
+   }
+
+   function testViz(data) {
+
+     var modal_body = document.getElementById("gene_d3");
+     modal_body.innerHTML = "";
+
+     gene_id = data.gene_id;
+     gene_name = data.gene_name;
+     transcript_id = data.transcript_id;
+     console.log(gene_name + " "  + transcript_id);
+     gtex_data = gtexIsoformExpression(gene_name, transcript_id);
+
+     var max_tpm = 0;
+     for (var i = 0; i < gtex_data.length; i++) {
+       var obj = gtex_data[i];
+       if (obj.median > max_tpm) {
+         max_tpm = obj.median
+       }
+     }
+
+     var span_mane = '';
+     if (data['is_mane'] == '1') {
+       span_mane = ' <span class="badge badge-pill badge-danger" style="margin:0px;"> MANE</span>';
+     }
+
+     var modal_gene_name = document.getElementById("modal_isoform_header");
+     modal_gene_name.innerHTML= "<div><p><b>"+ data['gene_name'] + "</b>"+ " > " + data['transcript_id']+ span_mane + '</p></div>';
+
+     var gene_d3_div = document.getElementById("gene_d3");
+     gene_d3_div.innerHTML='<div class="row"><b><p>Exons capturats al complet: </b>' + data['full_covered_exons'] + ' / '+ data['total_exons']+'</p></div>';
+
+     var gtex_div = document.getElementById("gtex");
+     gtex_div.innerHTML='<div class="row"><b><p>Expressió (GTEx V7)</p></b></div>';
+
+     var svg_gtex = d3.select("#gtex")
+       .append("svg").attr("width", 1300)
+       .attr("height", 370)
+       .append("g")
+        .attr("transform", "translate(" + 50 + "," + 10 +")");
+
+     var x_barplot = d3.scaleBand()
+       .range([ 0, 1220 ])
+       .domain(gtex_data.map(function(d) { return d.tissueSiteDetailId; }))
+       .padding(0.1);
+     var y_barplot = d3.scaleLinear()
+       .domain([0, max_tpm+10])
+       .range([100, 0]);
+
+     svg_gtex.append("g")
+       .attr("transform", "translate(0," + 100 + ")")
+       .call(d3.axisBottom(x_barplot))
+       .selectAll("text")
+       .attr("transform", "translate(-10,0)rotate(-60)")
+       .style("text-anchor", "end");
+
+     svg_gtex.append("g")
+       .call(d3.axisLeft(y_barplot));
+
+     // Bars
+     svg_gtex.selectAll("mybar")
+       .data(gtex_data)
+       .enter()
+       .append("rect")
+         .attr("x", function(d) { return x_barplot(d.tissueSiteDetailId); })
+         .attr("y", function(d) { return y_barplot(d.median); })
+         .attr("width", x_barplot.bandwidth())
+         .attr("height", function(d) { return 100 - y_barplot(d.median); })
+         .attr("fill", "#69b3a2");
+
+     var svg = d3.select("#gene_d3").append("svg").attr("width", 1300).attr("height", 50).append("g").style('opacity', 0);
+
+     const handleZoom = (e) => svg.attr('transform', e.transform);
+     var zoom = d3.zoom().scaleExtent([0.5,5]).translateExtent([[0,0], [1300, 50]]).on('zoom', handleZoom);
+     svg.call(zoom);
+
+     var exons_size = 0;
+     var first_coordinate = 100000000;
+     var last_coordinate = 0;
+     var num_exons  = 0;
+
+     var test_array = [];
+     var exon_dict = {};
+     var feature_data = [];
+
+     for (var exon in data.exons) {
+       num_exons+= 1;
+       for (var feature in data.exons[exon]) {
+         if (feature != "exon") {
+           continue;
+         }
+         var coord = data.exons[exon][feature]['coordinates'];
+         var info = exon +" " + feature + " " +coord;
+         var coord_list = coord.split(/[:-]/);
+         var start = coord_list[1];
+         var end   = coord_list[2];
+         test_array.push(start);
+         exon_dict[start] = exon;
+         if (start < first_coordinate) {
+           first_coordinate = start;
+         }
+         if (end > last_coordinate) {
+           last_coordinate = end;
+         }
+         var size = coord_list[2]-coord_list[1];
+         exons_size+= size;
+       }
+     }
+     sorted_array = test_array.sort();
+
+     var total_spacer_size = (exons_size*0.5);
+     var spacer_size = (total_spacer_size/(num_exons-1));
+     var x = d3.scaleLinear().domain([0, exons_size+total_spacer_size]).range([0, 1300]);
+
+     var relative_spacer_size = x(spacer_size);
+     var relative_pos = 0;
+
+     for (let i = 0; i < sorted_array.length; i++ ) {
+        var pos = sorted_array[i];
+        var exon = exon_dict[pos];
+        var feature_list = [];
+
+        if ('five_prime_UTR' in data.exons[exon]) {
+          var coord_utr = data.exons[exon]['five_prime_UTR'];
+          feature_list.push('five_prime_UTR');
+          if ('CDS' in data.exons[exon]) {
+            feature_list.push('CDS');
+          }
+        }
+        else if('three_prime_UTR' in data.exons[exon]) {
+          var coord_utr = data.exons[exon]['three_prime_UTR'];
+          if ('CDS' in data.exons[exon]) {
+            feature_list.push('CDS');
+          }
+          feature_list.push('three_prime_UTR');
+        }
+        else {
+          if ('CDS' in data.exons[exon]){
+            feature_list.push('CDS');
+          }
+          else {
+            feature_list.push('exon');
+          }
+        }
+
+       for (let j = 0; j < feature_list.length; j++ ) {
+         feature = feature_list[j];
+         var coord       = data.exons[exon][feature]['coordinates'];
+         var pct_covered = data.exons[exon][feature]['pct_covered'];
+         var exon_number = data.exons[exon][feature]['exon_number'];
+         var exon_id     = data.exons[exon][feature]['exon_id'];
+
+         var coord_list = coord.split(/[:-]/);
+
+         var start = coord_list[1];
+         var end   = coord_list[2];
+
+         var raw_size = end-start;
+         var size  = x(raw_size);
+         var x_pos = relative_pos;
+
+         var colour = "#d4d4d4";
+         // var colour = "grey";
+         if (pct_covered < 100) {
+           colour = "red";
+         }
+         var height = 20;
+         var y_pos  = 30;
+         var is_utr = false;
+
+         const featureObject = {
+           feature: feature,
+           pct_covered: pct_covered,
+           coordinates: coord,
+           exon_number: exon_number,
+           exon_id: exon_id
+         }
+         feature_data.push(featureObject);
+
+         if (feature == "three_prime_UTR") {
+           is_utr = true;
+           height= 10;
+           y_pos = 35;
+         }
+         if (feature == "five_prime_UTR") {
+           is_utr = true;
+           height= 10;
+           y_pos = 35;
+         }
+
+         svg.append("rect").attrs({x:x_pos, y:y_pos, width:size, height:height, fill:colour, stroke:"#484848"});
+
+         var x_line_limit = x_pos+size;
+         if (j+1 == feature_list.length) {
+           relative_pos = relative_pos+size+relative_spacer_size;
+           x_line_limit = x_pos+size+relative_spacer_size;
+         }
+         else {
+           relative_pos = relative_pos+size;
+         }
+         svg.append("line").style("stroke", "#484848").attrs({x1:x_pos+size, y1:40, x2:x_line_limit, y2:40})
+         .on('mouseover', function(d, i){
+           d3.select(this).transition().duration('50').attr('opacity', '.85');
+         }).on('mouseout', function(d, i){
+           d3.select(this).transition().duration('50').attr('opacity', '1');
+         });
+      }
+     }
+
+     var tooltip = d3.select("#gene_d3")
+      .append("div")
+       .attr("class", "custom_tooltip")
+       .style("opacity", 0);
+
+     svg.selectAll("rect")
+      .data(feature_data)
+      .on('mouseover', function(d, i){
+       d3.select(this).transition().duration('50').attr('opacity', '.75');
+       tooltip.transition()
+           .duration(200)
+           .style("opacity", .9);
+       tooltip.html(i.exon_id + "<br/><b>Tipus:</b> " + i.feature +"<br/><b>Exó:</b> " + i.exon_number +"<br/><b>cobert:</b> " + i.pct_covered +"%<br/>")
+          .style("left",  (event.pageX-300) + "px")
+          .style("top",  70 + "px");
+
+      }).on('mouseout', function(d){
+       d3.select(this).transition().duration('50').attr('opacity', '1');
+       tooltip.transition()
+           .duration(500)
+           .style("opacity", 0);
+      });
+
+     myModal = new bootstrap.Modal(document.getElementById("modal_d3"));
+     myModal.show();
+
+     svg.transition().duration(750).ease(d3.easeLinear).style('opacity', 1);
+   }
+
+</script>
+{% endblock %}
+
+{% endblock body %}
