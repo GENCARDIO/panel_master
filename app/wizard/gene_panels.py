@@ -949,18 +949,43 @@ def get_gene_features(target_genes_bed, gencode_features_gff, ann_options):
         "total_isoforms": 0,
         "features": set(),
         "isoforms": set(),
+        "exon_number" : {}
     }
 
     a = pybedtools.BedTool(target_genes_bed)
     b = pybedtools.BedTool(gencode_features_gff)
     c = a.intersect(b, wao=True)
 
+    exon_number_dict = {}
+
     for result in c:
         gene = result[3]
         feature = result[6]
+        info_dict = parse_gff_info(";", result[12])
+        exon_id = ""
+
+        transcript_id = ""
+        if "transcript_id" in info_dict:
+            m = re.match(r".*(?=\.)", info_dict["transcript_id"])
+            if m:
+                transcript_id = m.group(0)
+
+        if "exon_id" in info_dict:
+            m = re.match(r"^(.*?)\_", info_dict["exon_id"])
+            if m:
+                exon_id = m.group(1)
+
+        if feature == "exon":
+            exon_number = ""
+            if "exon_number" in info_dict:
+                exon_number = info_dict["exon_number"]
+            if not exon_id in exon_number_dict:
+                exon_number_dict[exon_id] = {}
+            
+            exon_number_dict[exon_id][transcript_id] = exon_number
+            # print(exon_id, transcript_id,  exon_number)
         if feature == "gene" or feature == "transcript":
             continue
-        info_dict = parse_gff_info(";", result[12])
         gene_name = info_dict["gene_name"]
         gene_type = info_dict["gene_type"]
         if gene_type == "protein_coding":
@@ -973,7 +998,9 @@ def get_gene_features(target_genes_bed, gencode_features_gff, ann_options):
             if ann_options["pseudogenes"] == False:
                 continue
         else:
+            # print(feature)
             continue
+        # print(feature)
         if gene == gene_name:
             new_line = "\t".join(result[4:])
             if "transcript_id" in info_dict:
@@ -982,6 +1009,8 @@ def get_gene_features(target_genes_bed, gencode_features_gff, ann_options):
                     features_report["total_isoforms"] += 1
                 features_report["isoforms"].add(transcript_id)
             features_report["features"].add(new_line)
+    features_report["exon_number"] = exon_number_dict
+    # print("diiict")
     return features_report
 
 
@@ -1027,6 +1056,7 @@ def read_mane_isoforms(mane_gff):
                 if m:
                     transcript_id_noversion = m.group(0)
             refseq_id = ""
+
             if "Dbxref" in info_dict:
                 refseq_id = info_dict["Dbxref"].replace("RefSeq:", "")
             mane_select = ""
@@ -1038,7 +1068,6 @@ def read_mane_isoforms(mane_gff):
                         mane_select = refseq_id
                     if "MANE_Plus_Clinical" in tag:
                         mane_plus_clinical = refseq_id
-                        print(refseq_id)
             if not transcript_id_noversion in mane_dict:
                 mane_dict[transcript_id_noversion] = defaultdict(dict)
                 mane_dict[transcript_id_noversion]["MANE_Select"] = mane_select
@@ -1129,6 +1158,11 @@ def annotate_accessible_genes(
 
     # Get individual genes features such as exon, CDS, UTR.
     features_dict = get_gene_features(target_genes_bed, gencode_all_gff, ann_options)
+
+    # for m in features_dict["exon_number"]:
+    #     if "ENST00000357033" in features_dict["exon_number"]["ENST00000357033"]:
+    print("here5",  features_dict["exon_number"]["ENSE00003687899.1"])
+
     annotation_report_dict["total_isoforms"] = features_dict["total_isoforms"]
     all_features_bed = capture_bed.replace(".bed", ".all.gene.features.bed")
     o = open(all_features_bed, "w")
@@ -1184,6 +1218,12 @@ def annotate_accessible_genes(
             transcript_id = info_dict["transcript_id"]
             if m:
                 transcript_id = m.group(1)
+        exon_id = ""
+        if "exon_id" in info_dict:
+            m = re.match(r"^(.*?)\_", info_dict["exon_id"])
+            exon_id = info_dict["exon_id"]
+            if m:
+                exon_id = m.group(1)
 
         transcript_id_noversion = ""
         if "transcript_id" in info_dict:
@@ -1199,15 +1239,18 @@ def annotate_accessible_genes(
 
         protein_id = ""
         exon_number = ""
-        exon_id = ""
+        # # exon_id = ""
         tag = ""
-        if "exon_id" in info_dict:
-            m = re.match(r"^(.*?)\_", info_dict["exon_id"])
-            exon_id = info_dict["exon_id"]
-            if m:
-                exon_id = m.group(1)
+        
         if "exon_number" in info_dict:
             exon_number = info_dict["exon_number"]
+            if exon_id in features_dict['exon_number']:
+                exon_number_old = exon_number
+                exon_number = features_dict['exon_number'][exon_id][transcript_id_noversion]
+                #print(exon_number_old, exon_number)
+        if gene_name == "ENSE00003850181":
+            print(exon_id, exon_number)
+        info_dict['exon_number'] = exon_number
         if "protein_id" in info_dict:
             protein_id = info_dict["protein_id"]
         if "tag" in info_dict:
@@ -1429,7 +1472,7 @@ def annotate_accessible_genes(
             gene_structure[gene_name]["transcripts"][transcript_id]["exons"][exon_id][
                 feature
             ]["tag"] = tag
-
+            
         if region_coord in roi_summary and pct_covered >= 80:
             if feature == "exon":
                 annotation_report_dict["covered_exons"] += 1

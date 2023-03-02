@@ -5,6 +5,7 @@ from flask import current_app
 main_dir = os.path.dirname(os.path.abspath(__file__))
 
 APP_PORT = os.environ.get("APP_PORT")
+PANEL_DB_DATA = os.environ.get("PANEL_DB_DATA")
 
 # This is treated like a singleton
 class Config(object):

@@ -158,14 +158,22 @@
       "type": "GET"
     },
     "columns" : [
-      { "data": "region_id"  },
-      { "data": "gene_name",
+    { "data": "feature_coordinates",
+        render:function(data) {
+          return '<p style="font-size:14px;margin-left:20px;">'+ data +'</p>';
+        }
+      },
+    { "data": "gene_name",
         render:function(gene_name) {
           var url = "https://www.genecards.org/cgi-bin/carddisp.pl?gene=" + gene_name;
           return '<a href="' + url + '"><i>' + gene_name + '</i></a>';
         }
       },
-      { "data": "transcript_id"  },
+      { "data": "transcript_id",
+        render:function(data) {
+          return '<p>'+ data +'</p>';
+        }
+      },
       { "data": "feature" ,
         render:function(data) {
           if(data == "exon") {
@@ -204,9 +212,19 @@
       }
     ],
     "rowGroup" : {
-      "dataSrc" : "region_id"
+
+      startRender: function ( rows, group ) {
+          let text = "";
+          if (group.startsWith("chr")) {
+            text = "";
+          }
+            return '<p style="margin:0px;">' + text +" "+ group + '</p>';
+        },
+
+      "dataSrc" : ["region_id", "exon_id"]
     },
-    // order: [ 0, 'asc' ],
+
+     "order": [[ 1, 'asc' ],[4, 'asc']]
     } ).columns.adjust().responsive.recalc();
 
 

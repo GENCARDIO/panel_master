@@ -7,7 +7,7 @@ from flask_restx import Api, Resource, fields
 from flask import Blueprint
 from collections import defaultdict
 from app.models import db, Panel, Subpanel, TranscriptModels
-from config import Config
+from config import Config, PANEL_DB_DATA
 import re
 
 api_bp = Blueprint("api_bp", __name__)
@@ -101,12 +101,32 @@ def gene_panel(panel_name, panel_version):
     subpanels = Subpanel.query.filter_by(
         Origin_panel_id=panel_name, Origin_panel_version=panel_version
     ).all()
-
+    # 
     if not panel:
         err = f"Missing gene panel {panel_name} version: {panel_version}"
         return make_response(jsonify(err), 400)
 
     panel_dict = panel.serialize()
+    file_list = ["Capture_bed", "Analysis_bed", "Analysis_json", "Features_json",
+        "Roi_json", "Sel_json", "Panel_summary_json", "QC_json"]
+
+    for file in file_list:
+        if not panel_dict[file]:
+            continue
+        file_name = os.path.basename(panel_dict[file])
+        new_file_path = os.path.join(PANEL_DB_DATA, panel_name, file_name)
+        panel_dict[file] = new_file_path
+    
+    # panel_dict['Capture_bed'] = 
+    # "Capture_bed": self.Panel_capture_bed,
+    # "Analysis_bed": self.Analysis_bed,
+    # "Analysis_json": self.Analysis_json
+    # "Features_json": self.Features_json,
+    # "Roi_json": self.Roi_json,
+    # "Sel_json": self.Sel_json,
+    # "Panel_summary_json": self.Panel_summary_json,
+    # "QC_json": self.QC_json,
+    # 
     if not panel_dict["Genes"]:
         panel_dict = panel.serialize()
         return make_response(jsonify(panel_dict), 200)
@@ -130,7 +150,7 @@ def gene_panel(panel_name, panel_version):
         panel_name, os.path.basename(panel.QC_json))
 
     if os.path.exists(panel_qc):
-        with open(panel.panel_qc) as jf:
+        with open(panel_qc) as jf:
             qc_dict = json.load(jf)
             jf.close()
     panel_dict["QC"] = qc_dict
