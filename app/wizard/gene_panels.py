@@ -203,13 +203,80 @@ def panel_summary():
 def annotation_results():
     """ """
     panel_name = request.args.get("panel_name")
+    # panel_version = request.args.get("panel_version")
     panel = Panel.query.filter_by(Panel_id=panel_name).first()
+
+    panel_version = panel.Panel_version
+
+    data = {}
+
+    if panel.Analysis_json:
+        analysis_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
+            panel_name, os.path.basename(panel.Analysis_json))
+
+        with open(analysis_json) as jf:
+            data = json.load(jf)
+
+    genes_dict = defaultdict(dict)
+
+    features_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
+        panel_name, os.path.basename(panel.Features_json))
+
+    with open(features_json) as jf:
+        features_data = json.load(jf)
+
+    gene_isoform_id_dict = defaultdict(dict)
+
+
+    for item in features_data["genes"]:
+        gene_name = item["gene_name"]
+        if not gene_name in gene_isoform_id_dict:
+            gene_isoform_id_dict[gene_name] = defaultdict(dict)
+        for isoform in item["transcripts"]:
+            gene_isoform_id_dict[gene_name][isoform] = item["transcripts"][isoform]
+
+    if data:
+        for num, region in enumerate(data["annotated"]):
+            gene_name = region["gene_name"]
+            if gene_name == ".":
+                continue
+            if not gene_name in genes_dict:
+                genes_dict[gene_name] = defaultdict()
+                genes_dict[gene_name]["transcripts"] = []
+
+            tmp_transcript = region["transcript_id"].split("_")
+            region["transcript_id"] = tmp_transcript[0]
+
+            transcript_dict = {
+                "transcript_id": region["transcript_id"],
+                "refseq": gene_isoform_id_dict[gene_name][region["transcript_id"]].get(
+                    "refseq"
+                ),
+                "mane_select": gene_isoform_id_dict[gene_name][
+                    region["transcript_id"]
+                ].get("MANE_Select"),
+                "mane_plus_clinical": gene_isoform_id_dict[gene_name][
+                    region["transcript_id"]
+                ].get("MANE_Plus_Clinical"),
+                "lrg": gene_isoform_id_dict[gene_name][region["transcript_id"]].get(
+                    "LRG"
+                ),
+                "lrg_t": gene_isoform_id_dict[gene_name][region["transcript_id"]].get(
+                    "LRG_t"
+                ),
+            }
+
+            if not transcript_dict in genes_dict[gene_name]["transcripts"]:
+                genes_dict[gene_name]["transcripts"].append(transcript_dict)
+
     annotation_report = defaultdict(dict)
     return render_template(
         "panel_wizard_step2.html",
         panel_name=panel_name,
+        panel_version=panel_version,
         annotation_report=annotation_report,
-        title="Gens-Isoforma",
+        gene_isoforms=genes_dict,
+        title="Gens-Isoforma"
     )
 
 
@@ -452,8 +519,6 @@ def save_panel_configuration():
         if panel_name:
             panel.panel_name = panel_name
 
-        # panel_qc = panel.QC_json
-
         panel_qc = os.path.join(current_app.config['WORKING_DIRECTORY'], 
             panel_name, os.path.basename(panel.QC_json))
 
@@ -664,7 +729,7 @@ def configure_analysis_regions():
                                     desired_features.append(feature)
                             else:
                                 feature["region_id"] = region_id
-                                other_features.append(feature)
+                                # other_features.append(feature)
                     if desired_features:
                         summary_annotations["annotated"] += 1
                         for item in desired_features:
@@ -686,7 +751,7 @@ def configure_analysis_regions():
         "panel_wizard_step3.html",
         summary_annotations=summary_annotations,
         title="Regions d'anàlisi",
-        panel_name=panel_name,
+        panel_name=panel_name
     )
 
 
@@ -1248,8 +1313,7 @@ def annotate_accessible_genes(
                 exon_number_old = exon_number
                 exon_number = features_dict['exon_number'][exon_id][transcript_id_noversion]
                 #print(exon_number_old, exon_number)
-        if gene_name == "ENSE00003850181":
-            print(exon_id, exon_number)
+
         info_dict['exon_number'] = exon_number
         if "protein_id" in info_dict:
             protein_id = info_dict["protein_id"]
@@ -1261,6 +1325,15 @@ def annotate_accessible_genes(
         is_mane = 0
         if "MANE_Select" in tag:
             is_mane = 1
+        is_canonical = 0
+        if "canonical" in tag:
+            is_canonical = 1
+        is_basic = 0
+        if "basic" in tag:
+            is_basic = 1
+        is_appris_longest = 0
+        if "appris_candidate_longest" in tag:
+            is_appris_longest = 1
 
         # From GENCODE feature coordinates
         exon_chr = result[0]
@@ -1347,10 +1420,23 @@ def annotate_accessible_genes(
             gene_structure[gene_name]["transcripts"][transcript_id][
                 "is_appris"
             ] = is_appris
+            gene_structure[gene_name]["transcripts"][transcript_id][
+                "is_canonical"
+            ] = is_canonical
+
+            gene_structure[gene_name]["transcripts"][transcript_id][
+                "is_basic"
+            ] = is_basic
+            gene_structure[gene_name]["transcripts"][transcript_id][
+                "is_appris_longest"
+            ] = is_appris_longest
+
             gene_structure[gene_name]["transcripts"][transcript_id]["is_mane"] = is_mane
+            gene_structure[gene_name]["transcripts"][transcript_id]["basic"] = is_basic
             gene_structure[gene_name]["transcripts"][transcript_id][
                 "gene_name"
             ] = gene_name
+            
             gene_structure[gene_name]["transcripts"][transcript_id]["gene_id"] = gene_id
             gene_structure[gene_name]["transcripts"][transcript_id][
                 "refseq"
@@ -1370,6 +1456,10 @@ def annotate_accessible_genes(
             gene_structure[gene_name]["transcripts"][transcript_id][
                 "transcript_id"
             ] = transcript_id
+
+            gene_structure[gene_name]["transcripts"][transcript_id][
+                "tag"
+            ] = tag
 
             # Check MANE select and Mane plus clinical isoforms
             if transcript_id_noversion in mane_isoforms:

@@ -7,10 +7,10 @@ services:
         - 8000:8000
       volumes:
         - .:/app
-        - /home/gencardio/Desktop/PANELS_DB/:/app/panels_db
-        - /home/gencardio/Desktop/PANELS_DB/data:/app/data
+        - /home/bdelolmo/PANELS_DB/:/app/panels_db
+        - /home/bdelolmo/PANELS_DB/data:/app/data
       environment:
         FLASK_ENV: development
         APP_PORT: "8000"
-        FLASK_RUN_HOST: "172.16.78.84:8000"
-        PANEL_DB_DATA: "/home/gencardio/Desktop/PANELS_DB/data"
+        FLASK_RUN_HOST: "172.16.82.48:8000"
+        PANEL_DB_DATA: "/home/bdelolmo/PANELS_DB/data"
