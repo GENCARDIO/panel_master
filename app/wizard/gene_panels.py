@@ -17,8 +17,6 @@ from flask import (
     make_response,
 )
 from flask_sqlalchemy import SQLAlchemy
-from flask_wtf import FlaskForm
-from flask.views import MethodView
 from werkzeug.utils import secure_filename
 from werkzeug.datastructures import FileStorage
 import sqlite3
@@ -143,6 +141,8 @@ def panel_register():
             "30X": True,
             "100X": False,
             "200X": False,
+            "300X": False,
+            "400X": False,
         }
         qc_dict["PCT_CALL_RATE"] = "99"
 
@@ -154,6 +154,8 @@ def panel_register():
             "30X": True,
             "100X": False,
             "200X": False,
+            "300X": False,
+            "400X": False,
         }
         qc_dict["PCT_LOST_EXONS"] = "100"
         qc_dict["ENRICHMENT"] = "30"

@@ -76,6 +76,72 @@ def gene_panels():
     return make_response(jsonify(panels=[p.serialize() for p in panels]), 200)
 
 
+@api_bp.route("/api/gene_panels/add_subpanel/<panel>", methods=["POST"])
+def add_subpanel(panel):
+    # Parse input data from the request
+    data = request.get_json()
+
+    # Assume the data includes the subpanel name, associated genes, etc.
+    subpanel_name = data.get('subpanel_name')
+    genes = data.get('genes')
+    panel_version = data.get('panel_version')
+    if genes:
+        genes = ', '.join(genes)
+
+    parent_panel = Panel.query.filter_by(Panel_id=panel).first()
+
+    if not parent_panel:
+        return make_response(jsonify({'error': 'Parent panel not found'}), 404)
+
+    subpanel_entry = Subpanel.query.filter_by(Subpanel_id=subpanel_name).first()
+    if subpanel_entry:
+        subpanel_entry.Subpanel_id=subpanel_name
+        subpanel_entry.genes=genes
+        subpanel_entry.Origin_panel_id=Origin_panel_id
+        subpanel_entry.Origin_panel_version=panel_version
+        db.session.commit()
+        msg = f" Subpanel {subpanel_name} udpated"
+        return make_response(jsonify(msg), 201) 
+    else:
+        # Create new Subpanel object
+        new_subpanel = Subpanel(
+            Subpanel_id=subpanel_name,
+            Subpanel_ext1_id=".",
+            # Set other subpanel attributes here
+            Genes=genes,
+            # Assume Origin_panel_id is a foreign key to the Panel's Panel_id
+            Origin_panel_id=panel,
+            Origin_panel_version=panel_version
+        )
+        
+        # Add to DB and commit
+        db.session.add(new_subpanel)
+        db.session.commit()
+        msg = f" Subpanel {subpanel_name} created"
+        return make_response(jsonify(msg), 200)
+    # Return success response
+
+
+@api_bp.route("/api/gene_panels/delete_subpanel/<panel_id>/<subpanel_id>", methods=["DELETE"])
+def delete_subpanel(panel_id, subpanel_id):
+    # Try to find the subpanel using the provided identifiers
+    subpanel = Subpanel.query.filter_by(Origin_panel_id=panel_id, Subpanel_id=subpanel_id).first()
+
+    # If the subpanel doesn't exist, return an error message
+    if not subpanel:
+        return make_response(jsonify({'error': 'Subpanel not found'}), 404)
+
+    # If the subpanel exists, delete it from the database
+    try:
+        db.session.delete(subpanel)
+        db.session.commit()
+        return make_response(jsonify({'message': f"Subpanel {subpanel_id} deleted"}), 200)
+    except Exception as e:
+        # Handle any exceptions that occur during deletion
+        return make_response(jsonify({'error': 'Failed to delete subpanel', 'details': str(e)}), 500)
+
+
+
 @api_bp.route("/api/gene_panels/<panel_name>/latest_version", methods=["GET"])
 def latest_panel_version(panel_name):
     """
@@ -116,17 +182,7 @@ def gene_panel(panel_name, panel_version):
         file_name = os.path.basename(panel_dict[file])
         new_file_path = os.path.join(PANEL_DB_DATA, panel_name, file_name)
         panel_dict[file] = new_file_path
-    
-    # panel_dict['Capture_bed'] = 
-    # "Capture_bed": self.Panel_capture_bed,
-    # "Analysis_bed": self.Analysis_bed,
-    # "Analysis_json": self.Analysis_json
-    # "Features_json": self.Features_json,
-    # "Roi_json": self.Roi_json,
-    # "Sel_json": self.Sel_json,
-    # "Panel_summary_json": self.Panel_summary_json,
-    # "QC_json": self.QC_json,
-    # 
+
     if not panel_dict["Genes"]:
         panel_dict = panel.serialize()
         return make_response(jsonify(panel_dict), 200)
@@ -312,7 +368,6 @@ def panel_qc_criteria(panel_name, panel_version):
             .filter_by(Panel_version=panel_version)
             .first()
         )
-        # qc_json = pobj.QC_json
         qc_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
             panel_name, os.path.basename(pobj.QC_json))
         
