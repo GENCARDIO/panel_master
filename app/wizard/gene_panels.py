@@ -1226,9 +1226,6 @@ def annotate_accessible_genes(
     # Get individual genes features such as exon, CDS, UTR.
     features_dict = get_gene_features(target_genes_bed, gencode_all_gff, ann_options)
 
-    # for m in features_dict["exon_number"]:
-    #     if "ENST00000357033" in features_dict["exon_number"]["ENST00000357033"]:
-    print("here5",  features_dict["exon_number"]["ENSE00003687899.1"])
 
     annotation_report_dict["total_isoforms"] = features_dict["total_isoforms"]
     all_features_bed = capture_bed.replace(".bed", ".all.gene.features.bed")
