@@ -14,6 +14,9 @@ def sort_bed(bed):
 
     tmp_bed = bed.replace(".bed", ".tmp.bed")
     o = open(tmp_bed, "w")
+
+    chr_mito_list = []
+
     with open(bed) as f:
         for line in f:
             line = line.rstrip("\n")
@@ -21,14 +24,22 @@ def sort_bed(bed):
             if len(tmp) == 3:
                 extra_field = "DUMMY"
                 tmp.append(extra_field)
-            o.write("\t".join(tmp) + "\n")
+            if line.startswith("chrM\t") or line.startswith("M\t"):
+                chr_mito_list.append("\t".join(tmp))
+            else:
+                o.write("\t".join(tmp) + "\n")
     f.close()
+    for line in chr_mito_list:
+        o.write(line+"\n")
     o.close()
 
     sorted_bed = tmp_bed.replace(".tmp.bed", ".sorted.bed")
-    cmd = "sort -k1,1V -k2,2n -k3,3n {} | uniq | cut -f 1,2,3,4 | grep -P '^(chr)?[0-9|X|Y|M]+\t' > {}".format(
+    cmd = "sort -k1,1V -k2,2n -k3,3n {} | uniq | cut -f 1,2,3,4 | grep -v 'chrM' | grep -P '^(chr)?[0-9|X|Y|M]+\t' > {}".format(
         tmp_bed, sorted_bed
     )
+
+
+
     print(cmd)
     p1 = subprocess.run(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     output = p1.stdout.decode("UTF-8")

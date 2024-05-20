@@ -361,7 +361,7 @@ def annotate_capture_regions():
             if genes_file:
                 genes_file.save(os.path.join(panel_dir, genes_file.filename))
                 genes_path = "".join([panel_dir, "/", genes_file.filename])
-                tmp = list()
+                tmp = []
                 with open(genes_path) as f:
                     for line in f:
                         line = line.rstrip("\n")
@@ -943,9 +943,8 @@ def get_exon_overlap(exon_start, exon_end, region_start, region_end):
     """
     Calculate the overlap (in %) between a target region and an exon
     """
-    overlap = ""
+    overlap = 0
     if region_start == "-1" or region_end == "-1":
-        overlap = 0
         return overlap
     exon_size = exon_end - exon_start
     region_size = region_end - region_start
@@ -1490,12 +1489,14 @@ def annotate_accessible_genes(
             in gene_structure[gene_name]["transcripts"][transcript_id]["exons"]
         ):
             if ann_options["UTR"] == True:
+                pct_covered = int(pct_covered)
                 if feature == "exon":
                     if pct_covered >= 80:
                         gene_structure[gene_name]["transcripts"][transcript_id][
                             "full_covered_exons"
                         ] += 1
             else:
+                pct_covered = int(pct_covered)
                 if feature == "CDS":
                     if pct_covered >= 80:
                         gene_structure[gene_name]["transcripts"][transcript_id][

@@ -143,7 +143,9 @@
           </div>
 
           <div class="col">
-              <button class="btn btn-primary float-right" id="submit_new_panel" type="submit" href="">Següent</button>
+            <button class="btn btn-primary float-right" id="submit_new_panel" type="submit" href="">Següent
+              <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="display: none;"></span>
+            </button>
           </div>
         </div>
      </form>
@@ -155,6 +157,7 @@
 
     $(document).ready(function() {
      	$('#submit_new_panel').click(function(e){
+        $(this).find('.spinner-border').show();
 
         var form_data = $('#register_panel_form')[0];
         var formData = new FormData(form_data);

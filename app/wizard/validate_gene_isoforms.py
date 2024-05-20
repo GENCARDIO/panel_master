@@ -13,6 +13,24 @@ from flask import (
 )
 from flask_sqlalchemy import SQLAlchemy
 from app.models import Panel, TranscriptModels
+import gzip
+from config import Config
+
+
+def read_gene_synonyms(gene_synonyms_file: str) -> dict:
+    """ """
+    gene_synonyms_dict = {}
+    with gzip.open(gene_synonyms_file, "rt") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            tmp = line.split("\t")
+            gene_name = tmp[0]
+
+            if len(tmp) > 1:
+                synonym = tmp[1]
+                gene_synonyms_dict[synonym] = gene_name
+    f.close()
+    return gene_synonyms_dict
 
 
 def validate_gene_isoforms(gene_list):
@@ -37,13 +55,29 @@ def validate_gene_isoforms(gene_list):
         else:
             if not gene in input_genes_isoforms:
                 input_genes_isoforms[gene] = []
-    errors_dict = {"genes": [], "isoforms": []}
 
+
+    gene_synonyms_dict = read_gene_synonyms(Config.GENE_SYNONYMS)
+
+    errors_dict = {
+        "genes": [], 
+        "isoforms": []
+    }
     for gene in input_genes_isoforms:
         gene_transcripts = TranscriptModels.query.filter_by(Gene_symbol=gene).all()
+
         if not gene_transcripts:
-            errors_dict["genes"].append(gene)
-            continue
+            is_found = False
+            if gene not in gene_synonyms_dict:
+                continue
+
+            for gene_synonym in gene_synonyms_dict[gene]:
+                gene_transcripts = TranscriptModels.query.filter_by(Gene_symbol=gene).all()
+                if gene_transcripts:
+                    is_found = True
+            if not is_found:
+                # errors_dict["genes"].append(gene)
+                continue
 
         # Get all ENST and RefSeq id's that are associated with the input gene
         enst_list = []
@@ -55,10 +89,8 @@ def validate_gene_isoforms(gene_list):
 
             enst_list.append(item.Enst_id)
         for isoform in input_genes_isoforms[gene]:
-            print(isoform + str(refseq_list))
             found_refseq = next(filter(lambda x: isoform in x, refseq_list), None)
             found_ensembl = next(filter(lambda x: isoform in x, enst_list), None)
-
             if not found_refseq and not found_ensembl:
                 errors_dict["isoforms"].append(isoform)
     return input_genes_isoforms, errors_dict

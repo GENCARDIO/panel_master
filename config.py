@@ -72,6 +72,10 @@ class Config(object):
     LRG_TRANSCRIPTS = (
         main_dir + "/app/wizard/resources/LRG/1.10/list_LRGs_transcripts_xrefs.txt"
     )
+    GENE_SYNONYMS = (
+        main_dir + "/app/wizard/resources/gene_synonyms/gene_synonyms_20230511.gz"
+    )
+
     TEMPLATES_AUTO_RELOAD = True
 
 
