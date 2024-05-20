@@ -12,22 +12,6 @@ import re
 
 api_bp = Blueprint("api_bp", __name__)
 
-# api = Api(
-#     api_bp,
-#     version="0.0.1",
-#     title="Panels API",
-#     description="REST API to handle Gene Panels",
-#     doc="/api/gene_panels/docs",
-# )
-
-# panels = api.namespace("", description="PANEL ENDPOINTS")
-
-
-# class Ping(Resource):
-#     @api_bp.doc(responses={200: "Success", 400: "Validation Error"})
-#     def get(self):
-#     	return make_response("PONG", 200)
-
 
 @api_bp.route("/api/gene_panels/<panel_name>/delete_panel", methods=["DELETE"])
 def delete_panel(panel_name):
@@ -97,11 +81,11 @@ def add_subpanel(panel):
     if subpanel_entry:
         subpanel_entry.Subpanel_id=subpanel_name
         subpanel_entry.genes=genes
-        subpanel_entry.Origin_panel_id=Origin_panel_id
+        subpanel_entry.Origin_panel_id=panel
         subpanel_entry.Origin_panel_version=panel_version
         db.session.commit()
         msg = f" Subpanel {subpanel_name} udpated"
-        return make_response(jsonify(msg), 201) 
+        return make_response(jsonify(msg), 200) 
     else:
         # Create new Subpanel object
         new_subpanel = Subpanel(
@@ -113,7 +97,6 @@ def add_subpanel(panel):
             Origin_panel_id=panel,
             Origin_panel_version=panel_version
         )
-        
         # Add to DB and commit
         db.session.add(new_subpanel)
         db.session.commit()
@@ -126,6 +109,9 @@ def add_subpanel(panel):
 def delete_subpanel(panel_id, subpanel_id):
     # Try to find the subpanel using the provided identifiers
     subpanel = Subpanel.query.filter_by(Origin_panel_id=panel_id, Subpanel_id=subpanel_id).first()
+
+    print(panel_id, subpanel_id)
+    print()
 
     # If the subpanel doesn't exist, return an error message
     if not subpanel:
@@ -140,6 +126,28 @@ def delete_subpanel(panel_id, subpanel_id):
         # Handle any exceptions that occur during deletion
         return make_response(jsonify({'error': 'Failed to delete subpanel', 'details': str(e)}), 500)
 
+
+@api_bp.route("/api/gene_panels/update_subpanel/<panel_id>/<subpanel_id>", methods=["POST"])
+def update_subpanel(panel_id, subpanel_id):
+    if request.method == "POST":
+        # Parse input data from the request
+        data = request.get_json()
+
+        # Assume the data includes the subpanel name, associated genes, etc.
+        old_subpanel_name = data.get('old_subpanel_name')
+        new_subpanel_name = data.get('new_subpanel_name')
+        genes = data.get('genes')
+        panel_version = data.get('panel_version')
+        if genes:
+            genes = ', '.join(genes)
+
+        subpanel_entry = Subpanel.query.filter_by(Subpanel_id=old_subpanel_name).first()
+        if subpanel_entry:
+            subpanel_entry.Subpanel_id = new_subpanel_name
+            subpanel_entry.Genes=genes
+            db.session.commit()
+            msg = f" Subpanel {old_subpanel_name} updated"
+            return make_response(jsonify(msg), 200)
 
 
 @api_bp.route("/api/gene_panels/<panel_name>/latest_version", methods=["GET"])

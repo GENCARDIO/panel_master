@@ -337,7 +337,7 @@
         </div>
       </div>
 
-      <div class="modal fade" id="progress_modal_div" tabindex="-1" role="dialog">
+      <div class="modal fade" id="progress_modal_div" tabindex="-1" role="dialog"  data-backdrop="static" data-keyboard="false">
         <div class="modal-dialog modal-dialog-centered text-center" role="document">
           <div class="modal-content">
               <div class="modal-body">
@@ -388,11 +388,11 @@
             dataType: 'json',
 
             beforeSend: function(e) {
-              $('#progress_modal_div').modal("show");
+              $('#progress_modal_div').modal("show");            
               $('#progress_modal_content').append("<p><b>(1/2)</b> Validant gens i isoformes</p>");
             },
             success: function(resposta) {
-              console.log(resposta.panel_name)
+              $('#progress_modal_content').append("<p><b>(2/2)</b>Validant gens i isoformes</p>");
               window.location.href = "/annotation_results?panel_name="+resposta.panel_name;
             },
 
@@ -406,9 +406,27 @@
               if(resposta_json.gene_errors.length > 0) {
                 $('#gene_errors').show();
               }
+              // Create table and tbody elements
+              var table = document.createElement('table');
+              var tbody = document.createElement('tbody');
+
+              // Append the tbody to the table, and the table to the document body or a specific element
+              table.appendChild(tbody);
+              let listGeneErrors = document.getElementById("#list_gene_errors");
+              listGeneErrors.appendChild(table); // or append to a specific element instead
+
               for(var i = 0; i < resposta_json.gene_errors.length; i++) {
-                  var message = resposta_json.gene_errors[i];
-                  $('#list_gene_errors').append("<p><b> ERROR:</b> "+ message + "</p>");
+                var message = resposta_json.gene_errors[i];
+                var row = document.createElement('tr');
+                var cell = document.createElement('td');
+
+                // Assign the text to the cell
+                cell.textContent = message;
+
+                // Append the cell to the row, and the row to the tbody
+                row.appendChild(cell);
+                tbody.appendChild(row);
+                  // $('#list_gene_errors').append("<p><b> ERROR:</b> "+ message + "</p>");
               }
               $('#progress_modal_div').modal("hide");
               $('#error_messages').show();
