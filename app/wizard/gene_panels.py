@@ -298,6 +298,8 @@ def annotate_capture_regions():
         "all_capture_roi": False,
         "cnv_probes": False,
         "fusion_probes": False,
+        "promoter_probes": False,
+        "snptrack_probes": False
     }
 
     messages = {"gene_errors": [], "info": []}
@@ -337,6 +339,14 @@ def annotate_capture_regions():
         if "fusion_probes" in request.form:
             if request.form["fusion_probes"]:
                 ann_options["fusion_probes"] = True
+
+        if "promoter_probes" in request.form:
+            if request.form["promoter_probes"]:
+                ann_options["promoter_probes"] = True
+        if "snptrack_probes" in request.form:
+            if request.form["snptrack_probes"]:
+                ann_options["snptrack_probes"] = True
+
         if "all_capture_roi" in request.form:
             if request.form["all_capture_roi"]:
                 ann_options["all_capture_roi"] = True
@@ -706,6 +716,7 @@ def configure_analysis_regions():
                         is_cnv = False
                         is_fusion = False
                         is_snv_tracking = False
+                        is_promoter = False
                         if "probegroup" in feature:
                             probegroup = feature["probegroup"]
                             if "_CNV" in probegroup:
@@ -714,6 +725,13 @@ def configure_analysis_regions():
                                 is_fusion = True
                             if "_SNP_TRACKING":
                                 is_snv_tracking = True
+                            if "_PROMOTER":
+                                is_promoter = True
+
+                        if is_cnv or is_fusion or is_promoter:
+                            feature["region_id"] = region_id
+                            desired_features.append(feature)
+                            continue
 
                         transcript_id = ""
                         if "transcript_id" in feature:
@@ -726,12 +744,12 @@ def configure_analysis_regions():
                             desired_features.append(feature)
                         else:
                             if transcript_id == ".":
-                                if is_cnv or is_fusion:
-                                    feature["region_id"] = region_id
-                                    desired_features.append(feature)
+                                pass
                             else:
                                 feature["region_id"] = region_id
                                 # other_features.append(feature)
+
+
                     if desired_features:
                         summary_annotations["annotated"] += 1
                         for item in desired_features:
@@ -878,6 +896,7 @@ def create_analysis_bed(sel_json: str) -> str:
             is_cnv = False
             is_fusion = False
             is_snv_tracking = False
+            is_promoter = False
             if "probegroup" in item:
                 probegroup = item["probegroup"]
                 if "_CNV" in probegroup:
@@ -886,11 +905,13 @@ def create_analysis_bed(sel_json: str) -> str:
                     is_fusion = True
                 if "_SNP_TRACKING":
                     is_snv_tracking = True
+                if "_PROMOTER":
+                    is_promoter = True
 
             if item["feature"] == "CDS":
                 o.write(item_coordinates + "\t" + str(item) + "\n")
             else:
-                if is_fusion or is_cnv:
+                if is_fusion or is_cnv or is_promoter:
                     o.write(item_coordinates + "\t" + str(item) + "\n")
     o.close()
     sorted_bed = sort_bed(analysis_bed)
@@ -1347,20 +1368,49 @@ def annotate_accessible_genes(
         probegroup = result[12]
         info_dict["probegroup"] = probegroup
 
-        # BED format is 0-based ! 0-100 (BED) equals 1-100 (GFF)
-        if int(exon_start) - int(ann_options["five_prime_offset"]) < int(region_start):
-            offset_start = region_start
-        else:
-            offset_start = int(exon_start) - int(ann_options["five_prime_offset"]) - 1
+        # # BED format is 0-based ! 0-100 (BED) equals 1-100 (GFF)
+        # if int(exon_start) - int(ann_options["five_prime_offset"]) < int(region_start):
+        #     offset_start = region_start
+        # else:
+        #     offset_start = int(exon_start) - int(ann_options["five_prime_offset"]) - 1
 
-        if int(exon_end) + int(ann_options["three_prime_offset"]) > int(region_end):
-            offset_end = region_end
-        else:
-            offset_end = int(exon_end) + int(ann_options["three_prime_offset"])
+        # if int(exon_end) + int(ann_options["three_prime_offset"]) > int(region_end):
+        #     offset_end = region_end
+        # else:
+        #     offset_end = int(exon_end) + int(ann_options["three_prime_offset"])
 
-        if ann_options["all_capture_roi"]:
+        # if ann_options["all_capture_roi"]:
+        #     offset_start = region_start
+        #     offset_end = region_end
+
+    # detect special probe-groups
+        is_cnv     = "_CNV"     in probegroup
+        is_fusion  = "_FUSION"  in probegroup
+        is_promoter= "_PROMOTER"in probegroup
+
+        if is_cnv or is_fusion or is_promoter:
+            # for CNV / FUSION / PROMOTER, keep the *full* original ROI
             offset_start = region_start
-            offset_end = region_end
+            offset_end   = region_end
+        elif ann_options.get("all_capture_roi"):
+            # user explicitly asked for whole-ROI
+            offset_start = region_start
+            offset_end   = region_end
+        else:
+            # normal exon-centric padding
+            five  = int(ann_options["five_prime_offset"])
+            three = int(ann_options["three_prime_offset"])
+
+            if int(exon_start) - five < int(region_start):
+                offset_start = region_start
+            else:
+                offset_start = int(exon_start) - five - 1
+
+            if int(exon_end) + three > int(region_end):
+                offset_end = region_end
+            else:
+                offset_end = int(exon_end) + three
+
 
         offset_coordinates = f"{exon_chr}:{offset_start}-{offset_end}"
         info_dict["offset_coordinates"] = offset_coordinates
