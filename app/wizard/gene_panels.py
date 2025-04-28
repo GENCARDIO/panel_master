@@ -691,7 +691,11 @@ def configure_analysis_regions():
 
         if request.form.getlist("selected_isoforms"):
             selected_isoforms = request.form.getlist("selected_isoforms")
+            print(selected_isoforms)
             selected_isoforms = set(selected_isoforms)
+            print()
+            print()
+            print()
 
             selected_panel_features_dict = defaultdict(dict)
             selected_panel_features_dict["annotated"] = []
@@ -723,15 +727,12 @@ def configure_analysis_regions():
                                 is_cnv = True
                             if "_FUSION" in probegroup:
                                 is_fusion = True
-                            if "_SNP_TRACKING":
+                            if "_SNP_TRACKING" in probegroup:
                                 is_snv_tracking = True
-                            if "_PROMOTER":
+                            if "_PROMOTER" in probegroup:
                                 is_promoter = True
 
-                        if is_cnv or is_fusion or is_promoter:
-                            feature["region_id"] = region_id
-                            desired_features.append(feature)
-                            continue
+ 
 
                         transcript_id = ""
                         if "transcript_id" in feature:
@@ -742,12 +743,17 @@ def configure_analysis_regions():
                         if transcript_id in selected_isoforms:
                             feature["region_id"] = region_id
                             desired_features.append(feature)
+                            continue
                         else:
                             if transcript_id == ".":
-                                pass
+                                if is_cnv or is_fusion or is_promoter:
+                                    feature["region_id"] = region_id
+                                    desired_features.append(feature)
+                                    continue
                             else:
                                 feature["region_id"] = region_id
                                 # other_features.append(feature)
+
 
 
                     if desired_features:
@@ -903,9 +909,9 @@ def create_analysis_bed(sel_json: str) -> str:
                     is_cnv = True
                 if "_FUSION" in probegroup:
                     is_fusion = True
-                if "_SNP_TRACKING":
+                if "_SNP_TRACKING" in probegroup:
                     is_snv_tracking = True
-                if "_PROMOTER":
+                if "_PROMOTER" in probegroup:
                     is_promoter = True
 
             if item["feature"] == "CDS":

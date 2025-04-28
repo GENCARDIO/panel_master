@@ -160,8 +160,8 @@ def latest_panel_version(panel_name):
 
     for panel in panels:
         panel_version = panel.Panel_version
-        if int(panel_version) >= latest_version:
-            latest_version = int(panel_version)
+        if float(panel_version) >= latest_version:
+            latest_version = float(panel_version)
 
     panel_version = {"panel_name": panel_name, "panel_version": latest_version}
     return make_response(jsonify(panel_version), 200)
