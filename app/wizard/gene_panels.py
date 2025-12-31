@@ -296,6 +296,7 @@ def annotate_capture_regions():
         "pseudogenes": False,
         "intergenic_regions": False,
         "all_capture_roi": False,
+        "snv_probes": False,
         "cnv_probes": False,
         "fusion_probes": False,
         "promoter_probes": False,
@@ -343,6 +344,10 @@ def annotate_capture_regions():
         if "promoter_probes" in request.form:
             if request.form["promoter_probes"]:
                 ann_options["promoter_probes"] = True
+        if "snv_probes" in request.form:
+            if request.form["snv_probes"]:
+                ann_options["snv_probes"] = True
+
         if "snptrack_probes" in request.form:
             if request.form["snptrack_probes"]:
                 ann_options["snptrack_probes"] = True
@@ -721,6 +726,7 @@ def configure_analysis_regions():
                         is_fusion = False
                         is_snv_tracking = False
                         is_promoter = False
+                        is_snv = False
                         if "probegroup" in feature:
                             probegroup = feature["probegroup"]
                             if "_CNV" in probegroup:
@@ -731,8 +737,8 @@ def configure_analysis_regions():
                                 is_snv_tracking = True
                             if "_PROMOTER" in probegroup:
                                 is_promoter = True
-
- 
+                            if "_SNV" in probegroup:
+                                is_snv = True
 
                         transcript_id = ""
                         if "transcript_id" in feature:
@@ -746,15 +752,13 @@ def configure_analysis_regions():
                             continue
                         else:
                             if transcript_id == ".":
-                                if is_cnv or is_fusion or is_promoter:
+                                if is_cnv or is_fusion or is_promoter or is_snv:
                                     feature["region_id"] = region_id
                                     desired_features.append(feature)
                                     continue
                             else:
                                 feature["region_id"] = region_id
                                 # other_features.append(feature)
-
-
 
                     if desired_features:
                         summary_annotations["annotated"] += 1
@@ -903,6 +907,7 @@ def create_analysis_bed(sel_json: str) -> str:
             is_fusion = False
             is_snv_tracking = False
             is_promoter = False
+            is_snv = False
             if "probegroup" in item:
                 probegroup = item["probegroup"]
                 if "_CNV" in probegroup:
@@ -913,12 +918,15 @@ def create_analysis_bed(sel_json: str) -> str:
                     is_snv_tracking = True
                 if "_PROMOTER" in probegroup:
                     is_promoter = True
+                if "_SNV" in probegroup:
+                    is_snv = True
 
+            if is_fusion or is_cnv or is_promoter or is_snv:
+                o.write(roi_coordinates + "\t" + str(item) + "\n")
+                continue   
             if item["feature"] == "CDS":
                 o.write(item_coordinates + "\t" + str(item) + "\n")
-            else:
-                if is_fusion or is_cnv or is_promoter:
-                    o.write(item_coordinates + "\t" + str(item) + "\n")
+
     o.close()
     sorted_bed = sort_bed(analysis_bed)
     os.remove(analysis_bed)
@@ -1393,6 +1401,7 @@ def annotate_accessible_genes(
         is_cnv     = "_CNV"     in probegroup
         is_fusion  = "_FUSION"  in probegroup
         is_promoter= "_PROMOTER"in probegroup
+        is_snv = "_SNV" in probegroup
 
         if is_cnv or is_fusion or is_promoter:
             # for CNV / FUSION / PROMOTER, keep the *full* original ROI

@@ -288,11 +288,11 @@
         </div>
         <div class="row mt-3">
           <div class="col-4">
-            <b>Grups de sondes</b>
+            <b>Altres regions de captura:</b>
             <div class="custom-control custom-checkbox custom-control">
               <input type="checkbox" class="custom-control-input" name="cnv_probes" value="1" id="cnv_probes">
               <label class="custom-control-label" for="cnv_probes">
-                CNV
+               CNV
               </label>
             </div>
             <div class="custom-control custom-checkbox custom-control">
@@ -301,7 +301,12 @@
                 Fusions
               </label>
             </div>
-
+            <div class="custom-control custom-checkbox custom-control">
+              <input type="checkbox" class="custom-control-input" name="snv_probes" value="1" id="snv_probes">
+              <label class="custom-control-label" for="snv_probes">
+                SNV (aïllats)
+              </label>
+            </div>
             <div class="custom-control custom-checkbox custom-control">
               <input type="checkbox" class="custom-control-input" name="cnv_probes" value="1" id="promoter_probes">
               <label class="custom-control-label" for="promoter_probes">
@@ -312,10 +317,9 @@
             <div class="custom-control custom-checkbox custom-control">
               <input type="checkbox" class="custom-control-input" name="cnv_probes" value="1" id="snptrack_probes">
               <label class="custom-control-label" for="snptrack_probes">
-                Sondes de traçabilitat
+               Sondes de traçabilitat
               </label>
             </div>
-
           </div>
           <div class="col-8">
             <b>Amplada ROI</b><br>
@@ -412,7 +416,7 @@
             },
 
             error: function(resposta){
-              $('#progress_modal_content').append("<p style=\"color:red\">S'han trobat errors!</p>");
+              $('#progress_modal_content').append(`<p style=\"color:red\">S'han trobat errors! ${resposta.responseText}</p>`);
               $('#modal_gene_button').show();
               $('#progress_modal_div').modal("hide");
               resposta_json = JSON.parse(resposta.responseText);
