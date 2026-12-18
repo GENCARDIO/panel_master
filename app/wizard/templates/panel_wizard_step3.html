@@ -1,121 +1,60 @@
 {% extends "base.html" %}
+{% from "_components.html" import stepper, flash %}
 
 {% block body %}
+<div>
+  {{ stepper(4) }}
+  {{ flash() }}
 
+  <h1 class="text-2xl">{{ panel_name }}</h1>
+  <p class="mt-1 text-sm text-slate-500">Assigna un element d'anàlisi a cada regió de captura.</p>
 
-<div class="container-fluid rounded" style="margin-top:20px;background-color:white; width:65%">
-  <div class="stepper-wrapper" style="margin:0 auto;width:65%;">
-    <div class="stepper-item completed">
-      <div class="step-counter">1</div>
-      <div class="step-name inactive">Nou panell</div>
+  <form action="constitute_analysis_content" method="POST" enctype="multipart/form-data" id="constitute_roi" class="mt-6">
+    <input type="hidden" name="panel_name" value="{{ panel_name }}">
+
+    <div class="flex border-b border-slate-200" role="tablist">
+      <a class="tab-link is-active" id="annotated-tab" role="tab" data-toggle="tab" href="#annotated_rois">Regions anotades
+        <span class="badge badge-info">{{ summary_annotations['annotated'] }}</span></a>
+      <a class="tab-link" id="missing-tab" role="tab" data-toggle="tab" href="#missing_rois">Regions no anotades
+        <span class="badge badge-danger">{{ summary_annotations['non_annotated'] }}</span></a>
     </div>
-    <div class="stepper-item completed">
-      <div class="step-counter">2</div>
-      <div class="step-name inactive">Anotació Genòmica</div>
-    </div>
 
-    <div class="stepper-item completed">
-      <div class="step-counter">3</div>
-      <div class="step-name inactive">Selecció Gen-Isoforma</div>
-    </div>
-    <div class="stepper-item current">
-      <div class="step-counter">4</div>
-      <div class="step-name active">Regions d'anàlisi</div>
-    </div>
-    <div class="stepper-item">
-      <div class="step-counter">5</div>
-      <div class="step-name inactive">Finalitza</div>
-    </div>
-  </div>
-</div>
-
-<div class="d-flex justify-content-center">
-
-  <div class="container-fluid rounded" style="margin-top:0px;margin-bottom:25px;background-color:white; width:80%">
-    <div class="container mt-3" style="width:100%; float:right;">
-      {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-          {% for category,message in messages %}
-          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-              <span>{{ message }}</span>
-              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                  <span aria-hidden="true">&times;</span>
-              </button>
-              <br>
-          </div>
-          {% endfor %}
-      {% endif %}
-      {% endwith %}
-    </div>
-    <div class="card card-body border-0 mt-3" style="width:100%;background-color:rgb(248, 248, 248);">
-
-     <div class="col">
-       <h2 class="card-title">{{ panel_name }}</h2>
-     </div>
-
-     <form action="constitute_analysis_content" method="POST" enctype="multipart/form-data" id="constitute_roi">
-       <div class="input-group mb-3 form-inline">
-           <input type="text"  name="panel_name" class="form-control-plaintext p-0 d-none" value="{{ panel_name }}" placeholder="{{ panel_name }}" readonly>
-       </div>
-
-      <ul class="nav nav-tabs mb-2" role="tablist" >
-        <li class="nav-item" style="background-color:white;">
-          <a class="nav-link active" id="annotated-tab" data-toggle="tab" href="#annotated_rois">Regions anotades
-              <span class="badge badge-primary">{{ summary_annotations['annotated'] }}</span></a>
-        </li>
-        <li class="nav-item" style="background-color:white;">
-          <a class="nav-link" id="missing-tab" data-toggle="tab" href="#missing_rois">Regions no anotades
-              <span class="badge badge-danger">{{ summary_annotations['non_annotated'] }}</span></a>
-        </li>
-      </ul>
-      <div class="tab-content mt-3" >
-        <div class="tab-pane fade show active" role="tabpanel" id="annotated_rois" aria-labelledby="annotated-tab">
-          <div class="table-responsive" style="width:95%;margin:0 auto;">
-             <table id="annotated_rois_table" class="table table-stripped" >
-               <thead>
-                 <tr>
-                     <th>Regió de captura</th>
-                     <th>Gen</th>
-                     <th>Isoforma</th>
-                     <th>Element genòmic</th>
-                     <th>#Exó</th>
-                     <th>Probegroup</th>
-                     <th>Element d'anàlisi</th>
-                     <th>Acció</th>
-                 </tr>
-               </thead>
-             </table>
-          </div>
-        </div>
-        <div class="tab-pane fade" role="tabpanel" id="missing_rois" aria-labelledby="missing-tab">
-           <div class="table-responsive" style="width:95%;margin:0 auto;">
-               <table id="unannotated_rois_table" class="table table-stripped" style="width:100%;">
-                 <thead>
-                   <tr>
-                     <th>Regió de captura</th>
-                     <th>Gen</th>
-                     <th>Isoforma</th>
-                     <th>Element genòmic</th>
-                     <th>#Exó</th>
-                     <th>Probegroup</th>
-                     <th>Element d'anàlisi</th>
-                     <th>Acció</th>
-                   </tr>
-                 </thead>
-                </table>
-            </div>
-        </div>
+    <div class="pt-5">
+      <div role="tabpanel" id="annotated_rois" aria-labelledby="annotated-tab">
+        <table id="annotated_rois_table" class="pm-table w-full">
+          <thead>
+            <tr>
+              <th>Regió de captura</th><th>Gen</th><th>Isoforma</th><th>Element genòmic</th>
+              <th>#Exó</th><th>Probegroup</th><th>Element d'anàlisi</th><th>Acció</th>
+            </tr>
+          </thead>
+        </table>
       </div>
-      <div class ="row mt-2 mb-2">
-        <div class="col">
-          <button class="btn btn-primary float-right" type="submit">Següent</button>
-        </div>
+      <div class="hidden" role="tabpanel" id="missing_rois" aria-labelledby="missing-tab">
+        <table id="unannotated_rois_table" class="pm-table w-full">
+          <thead>
+            <tr>
+              <th>Regió de captura</th><th>Gen</th><th>Isoforma</th><th>Element genòmic</th>
+              <th>#Exó</th><th>Probegroup</th><th>Element d'anàlisi</th><th>Acció</th>
+            </tr>
+          </thead>
+        </table>
       </div>
-     </form>
     </div>
+
+    <div class="mt-8 flex justify-end border-t border-slate-200 pt-5">
+      <button class="btn btn-primary min-w-32" type="submit">Següent</button>
+    </div>
+  </form>
 </div>
 
 <script>
+  function featureBadge(f) {
+    var cls = f === 'exon' ? 'bg-amber-100 text-amber-800'
+            : f === 'CDS' ? 'bg-lime-100 text-lime-800'
+            : 'bg-slate-100 text-slate-600';
+    return '<span class="badge ' + cls + '">' + f + '</span>';
+  }
 
 
   function moveUnannotatedToAnnotated(btn) {
@@ -160,31 +99,23 @@
     "columns" : [
     { "data": "feature_coordinates",
         render:function(data) {
-          return '<p style="font-size:14px;margin-left:20px;">'+ data +'</p>';
+          return '<span class="font-mono text-xs">'+ data +'</span>';
         }
       },
     { "data": "gene_name",
         render:function(gene_name) {
           var url = "https://www.genecards.org/cgi-bin/carddisp.pl?gene=" + gene_name;
-          return '<a href="' + url + '"><i>' + gene_name + '</i></a>';
+          return '<a class="font-semibold italic" target="_blank" rel="noopener" href="' + url + '">' + gene_name + '</a>';
         }
       },
       { "data": "transcript_id",
         render:function(data) {
-          return '<p>'+ data +'</p>';
+          return '<span class="font-mono text-xs">'+ data +'</span>';
         }
       },
       { "data": "feature" ,
         render:function(data) {
-          if(data == "exon") {
-            return '<span style="border:1px solid brown;color:black;background-color:#dab600;border-radius:7px;padding:1px 4px 1px 4px;">'+data+'</span>';
-          }
-          else if(data == "CDS") {
-            return '<span style="border:1px solid #607c3c;color:black;background-color:#abc32f;border-radius:7px;padding:1px 4px 1px 4px;">'+data+'</span>';
-          }
-          else {
-            return '<span style="border:1px solid grey;color:black;background-color:lightgrey;border-radius:7px;padding:1px 4px 1px 4px;"><small>'+data+'</small></span>';
-          }
+          return featureBadge(data);
         }
       },
       { "data": "exon_number" },
@@ -192,7 +123,7 @@
 
       {
        render:function(data) {
-         var output = '<select class="form-select" name="region_identifier"' + 'id='+ data +' >' +
+         var output = '<select class="field py-1" name="region_identifier"' + 'id="'+ data +'">' +
            '<option value="' + data + '_standard" selected>Estàndard</option>'+
            '<option value="' + data + '_undetermined">Indeterminat</option>'+
            '<option value="' + data + '_promoter">Promotor</option>'+
@@ -207,7 +138,7 @@
       },
       {
         render: function(data) {
-          var output = '<a class="btn btn-outline-secondary btn-sm" onclick="moveUnannotatedToAnnotated(this)">Mou a anotades</a>';
+          var output = '<button type="button" class="btn btn-outline btn-sm" onclick="moveUnannotatedToAnnotated(this)">Mou a anotades</button>';
           return output;
         }
       }
@@ -219,7 +150,7 @@
           if (group.startsWith("chr")) {
             text = "";
           }
-            return '<p style="margin:0px;">' + text +" "+ group + '</p>';
+            return group;
         },
 
       "dataSrc" : ["region_id", "exon_id"]
@@ -251,28 +182,20 @@
       { "data": "gene_name",
         render:function(gene_name) {
           var url = "https://www.genecards.org/cgi-bin/carddisp.pl?gene=" + gene_name;
-          return '<a href="' + url + '"><i>' + gene_name + '</i></a>';
+          return '<a class="font-semibold italic" target="_blank" rel="noopener" href="' + url + '">' + gene_name + '</a>';
         }
       },
       { "data": "transcript_id"  },
       { "data": "feature" ,
         render:function(data) {
-          if(data == "exon") {
-            return '<span style="border:1px solid brown;color:black;background-color:#dab600;border-radius:7px;padding:1px 4px 1px 4px;">'+data+'</span>';
-          }
-          else if(data == "CDS") {
-            return '<span style="border:1px solid #607c3c;color:black;background-color:#abc32f;border-radius:7px;padding:1px 4px 1px 4px;">'+data+'</span>';
-          }
-          else {
-            return '<span style="border:1px solid grey;color:black;background-color:lightgrey;border-radius:7px;padding:1px 4px 1px 4px;"><small>'+data+'</small></span>';
-          }
+          return featureBadge(data);
         }
       },
       { "data": "exon_number" },
       { "data": "probegroup"  },
       { "data": "region_id",
        render:function(data) {
-         var output = '<select class="form-select" name="region_identifier"' + 'id='+ data +' >' +
+         var output = '<select class="field py-1" name="region_identifier"' + 'id="'+ data +'">' +
            '<option value="' + data + '_undetermined" selected>Indeterminat</option>'+
            '<option value="' + data + '_promoter">Promotor</option>'+
            '<option value="' + data + '_snv">SNV</option>'+
@@ -287,7 +210,7 @@
 
       {
         render: function(data) {
-          var output = '<a class="btn btn-outline-secondary btn-sm" onclick="moveUnannotatedToAnnotated(this)">Mou a anotades</a>';
+          var output = '<button type="button" class="btn btn-outline btn-sm" onclick="moveUnannotatedToAnnotated(this)">Mou a anotades</button>';
           return output;
         }
       }
@@ -297,25 +220,15 @@
     },
     } ).columns.adjust().responsive.recalc();
 
-    $('#constitute_roi').on('submit', function(e){
-       // e.preventDefault();
+    // Rows can be undisplayed (deferRender) or moved between tables: post every select.
+    $('#constitute_roi').on('submit', function(){
        var form = this;
-       // Encode a set of form elements from all pages as an array of names and values
-       var data = table2.$('input, select').serialize();
-       var form_data = table2.$('input, select').serializeArray();
-
-       //Iterate over all form elements
-       $.each(form_data, function(){
-          // If element doesn't exist in DOM
-          if(!$.contains(document, form[this.name])){
-             // Create a hidden element
-             $(form).append(
-                $('<input>')
-                   .attr('type', 'hidden')
-                   .attr('name', this.name)
-                   .val(this.value)
-             );
-          }
+       $.each([table1, table2], function(_, t){
+         t.$('select').each(function(){
+           if (!$.contains(form, this)) {
+             $(form).append($('<input type="hidden">').attr('name', this.name).val(this.value));
+           }
+         });
        });
     });
   });

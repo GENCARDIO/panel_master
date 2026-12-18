@@ -15,6 +15,8 @@ from flask import (
     redirect,
     flash,
     make_response,
+    send_file,
+    abort,
 )
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.utils import secure_filename
@@ -22,6 +24,7 @@ from werkzeug.datastructures import FileStorage
 import sqlite3
 import gzip
 import json
+from functools import lru_cache
 import pybedtools
 import numpy as np
 import subprocess
@@ -36,7 +39,9 @@ from .utils import (
     compress_bed,
     index_bed,
 )
-from .validate_gene_isoforms import validate_gene_isoforms
+from .feature_cache import write_feature_caches, load_light_features
+from .resources import record_panel_resources, panel_resources, compare_with_current, RESOURCE_LABELS
+from .validate_gene_isoforms import validate_gene_isoforms, get_transcript_index
 import pysam
 
 wizard_bp = Blueprint("wizard_bp", __name__, template_folder="templates")
@@ -85,39 +90,41 @@ def panel_register():
         else:
             errors["messages"].append("Es requereix el nom del panell!")
             is_ok = False
+        if panel_name and (
+            panel_name != secure_filename(panel_name) or panel_name.startswith(".")
+        ):
+            errors["messages"].append("El nom del panell conté caràcters no vàlids")
+            is_ok = False
         if request.form["panel_ext1_id"]:
             panel_ext1_id = request.form["panel_ext1_id"]
-        if request.form["panel_ext1_id"]:
+        if request.form["panel_ext2_id"]:
             panel_ext2_id = request.form["panel_ext2_id"]
         if request.form["panel_version"]:
             panel_version = request.form["panel_version"]
         if request.form["elid"]:
             elid = request.form["elid"]
-        if not request.files:
+        if not request.files or "panel_bed" not in request.files:
             errors["messages"].append("Es requereix un fitxer BED de captura!")
             is_ok = False
-        else:
+        elif is_ok:
             panel_bed = request.files["panel_bed"]
-            panel_bed_filename = panel_bed.filename
+            panel_bed_filename = secure_filename(panel_bed.filename or "")
             if not panel_bed_filename:
                 errors["messages"].append("Es requereix un fitxer BED de captura!")
                 is_ok = False
             else:
                 panel_dir = str(Path(main_panel_folder) / panel_name)
-                print(panel_dir)
-                if not os.path.isdir(panel_dir):
-                    os.mkdir(panel_dir)
+                os.makedirs(panel_dir, exist_ok=True)
+                if panel_bed_filename.endswith(".bed"):
+                    panel_bed.save(os.path.join(panel_dir, panel_bed_filename))
+                    panel_path = "".join([panel_dir, "/", panel_bed_filename])
+                    # Sort bed by chromosome position
+                    panel_path = sort_bed(panel_path)
+                    # Merge overlapping regions
+                    panel_path = merge_bed(panel_path)
                 else:
-                    if panel_bed_filename.endswith(".bed"):
-                        panel_bed.save(os.path.join(panel_dir, panel_bed_filename))
-                        panel_path = "".join([panel_dir, "/", panel_bed_filename])
-                        # Sort bed by chromosome position
-                        panel_path = sort_bed(panel_path)
-                        # Merge overlapping regions
-                        panel_path = merge_bed(panel_path)
-                    else:
-                        errors["messages"].append("El fitxer entrat no és un BED")
-                        is_ok = False
+                    errors["messages"].append("El fitxer entrat no és un BED")
+                    is_ok = False
     if is_ok == True:
         panel_summary_dict = summarize_capture_regions(panel_path)
         panel_summary_dict["panel_name"] = panel_name
@@ -224,8 +231,8 @@ def annotation_results():
     features_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
         panel_name, os.path.basename(panel.Features_json))
 
-    with open(features_json) as jf:
-        features_data = json.load(jf)
+    # Light copy (no exons): only transcript identifiers are needed here
+    features_data = load_light_features(features_json)
 
     gene_isoform_id_dict = defaultdict(dict)
 
@@ -307,11 +314,19 @@ def annotate_capture_regions():
 
     is_ok = True
     if request.method == "POST":
-        if request.form["genome_version"]:
-            genome_version = request.form["genome_version"]
-        if request.form["panel_name"]:
-            panel_name = request.form["panel_name"]
-            panel_summary_dict["panel_name"] = request.form["panel_name"]
+        genome_version = request.form.get("genome_version", "")
+        panel_name = request.form.get("panel_name", "")
+        if genome_version not in ("GRCh37/hg19", "GRCh38/hg38"):
+            messages["gene_errors"].append("Versió de genoma no vàlida")
+            return jsonify(messages), 400
+        if (
+            not panel_name
+            or panel_name != secure_filename(panel_name)
+            or not Panel.query.filter_by(Panel_id=panel_name).first()
+        ):
+            messages["gene_errors"].append("El panell no existeix")
+            return jsonify(messages), 400
+        panel_summary_dict["panel_name"] = panel_name
         if request.form.getlist("cds"):
             ann_options["CDS"] = True
         if request.form.getlist("utr"):
@@ -327,12 +342,12 @@ def annotate_capture_regions():
 
         if request.form.getlist("intergenic_regions"):
             ann_options["intergenic_regions"] = True
-        if request.form["5_prime_offset"]:
-            five_prime_offset = request.form["5_prime_offset"]
-            ann_options["five_prime_offset"] = five_prime_offset
-        if request.form["3_prime_offset"]:
-            three_prime_offset = request.form["3_prime_offset"]
-            ann_options["three_prime_offset"] = three_prime_offset
+        for offset in ("5_prime_offset", "3_prime_offset"):
+            value = request.form.get(offset, "0") or "0"
+            if not value.isdigit():
+                messages["gene_errors"].append(f"{offset} ha de ser un enter")
+                return jsonify(messages), 400
+            ann_options[offset.replace("5_prime", "five_prime").replace("3_prime", "three_prime")] = value
 
         if "cnv_probes" in request.form:
             if request.form["cnv_probes"]:
@@ -368,14 +383,15 @@ def annotate_capture_regions():
         probegroups_path = ""
 
         if request.files:
-            genes_file = request.files["genes_file"]
+            genes_file = request.files.get("genes_file")
             panel_dir = os.path.join(
                 current_app.config["WORKING_DIRECTORY"],
                 panel_summary_dict["panel_name"],
             )
-            if genes_file:
-                genes_file.save(os.path.join(panel_dir, genes_file.filename))
-                genes_path = "".join([panel_dir, "/", genes_file.filename])
+            if genes_file and genes_file.filename:
+                genes_filename = secure_filename(genes_file.filename)
+                genes_file.save(os.path.join(panel_dir, genes_filename))
+                genes_path = os.path.join(panel_dir, genes_filename)
                 tmp = []
                 with open(genes_path) as f:
                     for line in f:
@@ -388,15 +404,12 @@ def annotate_capture_regions():
                 genes_text = "\n".join(tmp)
             if "probegroup" in request.files:
                 probegroups_file = request.files["probegroup"]
-                if probegroups_file:
-                    probegroups_file.save(
-                        os.path.join(panel_dir, probegroups_file.filename)
-                    )
-                    probegroups_path = "".join(
-                        [panel_dir, "/", probegroups_file.filename]
-                    )
+                if probegroups_file and probegroups_file.filename:
+                    probegroups_filename = secure_filename(probegroups_file.filename)
+                    probegroups_path = os.path.join(panel_dir, probegroups_filename)
+                    probegroups_file.save(probegroups_path)
 
-        if request.form["genes_text"]:
+        if request.form.get("genes_text"):
             genes_text = request.form["genes_text"]
             genes_text = genes_text.rstrip("\n")
 
@@ -428,14 +441,21 @@ def annotate_capture_regions():
             panel = db.session.query(Panel).filter_by(Panel_id=panel_name).first()
             panel_path = panel.Panel_capture_bed
 
-            annotation_report, gene_structure = annotate_accessible_genes(
-                genome_version=genome_version,
-                capture_bed=panel_path,
-                probegroup_bed=probegroups_path,
-                gencode_genes_gff=gencode_only_genes,
-                gencode_all_gff=gencode_all_features,
-                ann_options=ann_options,
-            )
+            try:
+                annotation_report, gene_structure = annotate_accessible_genes(
+                    genome_version=genome_version,
+                    capture_bed=panel_path,
+                    probegroup_bed=probegroups_path,
+                    gencode_genes_gff=gencode_only_genes,
+                    gencode_all_gff=gencode_all_features,
+                    ann_options=ann_options,
+                )
+            except Exception as e:
+                current_app.logger.exception("Annotation failed")
+                messages["gene_errors"].append(
+                    f"Error durant l'anotació: {type(e).__name__}: {e}"
+                )
+                return jsonify(messages), 500
 
             panel.Genes = gene_list_str
             db.session.commit()
@@ -448,6 +468,8 @@ def annotate_capture_regions():
                 ".bed", ".all.panel.features.json"
             )
             panel.Roi_json = all_panel_features_json
+            panel.Genome_version = genome_version
+            record_panel_resources(panel, genome_version)
             db.session.commit()
 
             data = {"panel_name": panel_name}
@@ -464,11 +486,16 @@ def constitute_analysis_content():
     if request.method == "POST":
         analysis_json = ""
         qc_dict = {}
-        if request.form["panel_name"]:
-            panel_name = request.form["panel_name"]
+        panel_object = None
+        panel_name = request.form.get("panel_name", "")
+        if panel_name:
             panel_object = (
                 db.session.query(Panel).filter_by(Panel_id=panel_name).first()
             )
+        if not panel_object or not panel_object.Analysis_json or not panel_object.QC_json:
+            flash("Panell no trobat o sense anàlisi configurada", "danger")
+            return redirect(url_for("wizard_bp.show_panels"))
+        if panel_name:
             analysis_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
                 panel_name, os.path.basename(panel_object.Analysis_json))
 
@@ -497,7 +524,7 @@ def constitute_analysis_content():
             item["analysis_tag"] = custom_tag_dict[region_id]
 
         with open(analysis_json, "w") as jf:
-            json.dump(sel_data, jf)
+            jf.write(json.dumps(sel_data))
             jf.close()
 
         analysis_bed = create_analysis_bed(analysis_json)
@@ -525,16 +552,18 @@ def constitute_analysis_content():
 def save_panel_configuration():
     """ """
     if request.method == "POST":
-        panel_name = request.form["panel_name"]
-        panel_version = request.form["panel_version"]
-        panel = Panel.query.filter_by(Panel_id=panel_name).first()
+        panel_name = request.form.get("panel_name", "")
+        panel = Panel.query.filter_by(Panel_id=panel_name).first() if panel_name else None
+        if panel is None:
+            flash("No s'ha trobat el panell {}".format(panel_name), "danger")
+            return redirect(url_for("wizard_bp.show_panels"))
 
-        elid = request.form["elid"]
-        if elid:
-            elid = elid.replace(" ", "")
-            panel.Elid = elid
-        if panel_name:
-            panel.panel_name = panel_name
+        panel_version = request.form.get("panel_version", "").strip()
+        if panel_version:
+            panel.Panel_version = panel_version
+
+        elid = request.form.get("elid", "").replace(" ", "")
+        panel.Elid = elid or "."
 
         panel_qc = os.path.join(current_app.config['WORKING_DIRECTORY'], 
             panel_name, os.path.basename(panel.QC_json))
@@ -544,15 +573,17 @@ def save_panel_configuration():
 
         # genome_list = request.form.get('genome_version')
         genome_version = request.form.get("genome_version")
-        panel.Genome_version = genome_version
+        if genome_version in ("GRCh37/hg19", "GRCh38/hg38"):
+            panel.Genome_version = genome_version
 
         call_rate_threshold = request.form["call_rate_filter"]
         call_rate_perc = request.form["call_rate_perc"]
-        min_total_reads = request.form.get("number_reads")
-        min_coverage = request.form.get("min_coverage")
+        min_total_reads = request.form.get("number_reads") or "."
+        min_coverage = request.form.get("min_coverage") or "."
         lost_exon_threshold = request.form["lost_exons_filter"]
-        min_enrichment = request.form["enrichment_perc"]
-        min_q30 = request.form["q30"]
+        lost_exons_perc = request.form.get("lost_exons_perc")
+        min_enrichment = request.form.get("enrichment_perc") or "."
+        min_q30 = request.form.get("q30") or "."
 
         qc_dict = defaultdict(dict)
         if os.path.exists(panel_qc):
@@ -565,6 +596,8 @@ def save_panel_configuration():
             qc_dict["Q30"] = min_q30
             qc_dict["PCT_ENRICHMENT"] = min_enrichment
             qc_dict["PCT_CALL_RATE"] = call_rate_perc
+            if lost_exons_perc:
+                qc_dict["PCT_LOST_EXONS"] = lost_exons_perc
 
             for call_rate in qc_dict["CALL_RATE"]:
                 if call_rate != call_rate_threshold:
@@ -631,6 +664,8 @@ def resume_and_move_to_main():
             qc_dict["PCT_ENRICHMENT"] = min_enrichment
             qc_dict["PCT_CALL_RATE"] = call_rate_perc
             qc_dict["Q30"] = min_q30
+            if request.form.get("lost_exons_perc"):
+                qc_dict["PCT_LOST_EXONS"] = request.form["lost_exons_perc"]
             for call_rate in qc_dict["CALL_RATE"]:
                 if call_rate != call_rate_threshold:
                     qc_dict["CALL_RATE"][call_rate] = False
@@ -673,15 +708,21 @@ def resume_and_move_to_main():
 @wizard_bp.route("/configure_analysis_regions", methods=["GET", "POST"])
 def configure_analysis_regions():
     """ """
+    if request.method != "POST":
+        return redirect(url_for("wizard_bp.show_panels"))
     if request.method == "POST":
         panel_bed = ""
-        panel_object = ""
+        panel_object = None
+        panel_name = request.form.get("panel_name", "")
 
-        if request.form["panel_name"]:
-            panel_name = request.form["panel_name"]
+        if panel_name:
             panel_object = (
                 db.session.query(Panel).filter_by(Panel_id=panel_name).first()
             )
+        if not panel_object:
+            flash("Panell no trobat", "danger")
+            return redirect(url_for("wizard_bp.show_panels"))
+        if panel_name:
             # panel_bed = panel_object.Panel_capture_bed
             panel_bed = os.path.join(current_app.config['WORKING_DIRECTORY'], 
                 panel_name, os.path.basename(panel_object.Panel_capture_bed))
@@ -696,11 +737,7 @@ def configure_analysis_regions():
 
         if request.form.getlist("selected_isoforms"):
             selected_isoforms = request.form.getlist("selected_isoforms")
-            print(selected_isoforms)
             selected_isoforms = set(selected_isoforms)
-            print()
-            print()
-            print()
 
             selected_panel_features_dict = defaultdict(dict)
             selected_panel_features_dict["annotated"] = []
@@ -772,7 +809,7 @@ def configure_analysis_regions():
 
             analysis_json = panel_bed.replace(".sorted.merged.bed", ".analysis.json")
             with open(analysis_json, "w") as jf:
-                json.dump(selected_panel_features_dict, jf)
+                jf.write(json.dumps(selected_panel_features_dict))
                 jf.close()
             panel_object.Analysis_json = analysis_json
             db.session.commit()
@@ -785,57 +822,103 @@ def configure_analysis_regions():
     )
 
 
-@wizard_bp.route("/show_panel_configuration", methods=["GET", "POST"])
-def show_panel_configuration():
-    elid = ""
-    if request.method == "POST":
-        elid = request.form["elid"]
+def _panel_file(panel, path):
+    """Absolute path of a panel file inside its working directory, or None."""
+    if not path:
+        return None
+    full = os.path.join(
+        current_app.config["WORKING_DIRECTORY"], panel.Panel_id, os.path.basename(path)
+    )
+    return full if os.path.isfile(full) else None
 
+
+def _fmt_int(value):
+    return "{:,}".format(int(round(float(value)))).replace(",", ".")
+
+
+def _fmt_size(n_bytes):
+    for unit in ("B", "KB", "MB", "GB"):
+        if n_bytes < 1024 or unit == "GB":
+            return "{:.0f} {}".format(n_bytes, unit) if unit == "B" else "{:.1f} {}".format(n_bytes, unit).replace(".", ",")
+        n_bytes /= 1024.0
+
+
+@wizard_bp.route("/show_panel_configuration", methods=["GET"])
+def show_panel_configuration():
     panel_name = request.args.get("panel_name")
-    panel = Panel.query.filter_by(Panel_id=panel_name).first()
-    if elid:
-        elid = elid.replace(" ", "")
-        panel.Elid = elid
+    panel = Panel.query.filter_by(Panel_id=panel_name).first() if panel_name else None
+    if panel is None:
+        flash("No s'ha trobat el panell {}".format(panel_name or ""), "warning")
+        return redirect(url_for("wizard_bp.show_panels"))
 
     subpanels = db.session.query(Subpanel).filter_by(Origin_panel_id=panel_name).all()
 
-    # workaround dict to display file names and other stuff
-    display_dict = {
-        "capture_bed": os.path.basename(panel.Panel_capture_bed),
-        "analysis_bed": os.path.basename(panel.Analysis_bed),
-    }
+    # Headline numbers
+    try:
+        summary = json.loads(panel.Panel_summary_json or "{}")
+    except ValueError:
+        summary = {}
+    genes = [g for g in (panel.Genes or "").split(",") if g and g != "."]
+    stats = [("Gens", _fmt_int(len(genes)), "")]
+    if summary.get("n_regions") not in (None, "."):
+        stats.append(("Regions", _fmt_int(summary["n_regions"]), ""))
+    if summary.get("panel_size") not in (None, "."):
+        kb = float(summary["panel_size"])
+        stats.append(("Mida", "{:.1f}".format(kb / 1000).replace(".", ","), "Mb") if kb >= 1000
+                     else ("Mida", "{:.0f}".format(kb), "kb"))
+    if summary.get("mean_target_size") not in (None, "."):
+        stats.append(("Mida mitjana", _fmt_int(summary["mean_target_size"]), "pb"))
+    stats.append(("Subpanells", str(len(subpanels)), ""))
 
-    qc_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
-        panel_name, os.path.basename(panel.QC_json))
+    # Panel files
+    files = []
+    for kind, label, path in (
+        ("capture", "BED de captura", panel.Panel_capture_bed),
+        ("analysis", "BED d'anàlisi", panel.Analysis_bed),
+    ):
+        full = _panel_file(panel, path)
+        files.append({
+            "kind": kind,
+            "label": label,
+            "name": os.path.basename(path) if path else None,
+            "size": _fmt_size(os.path.getsize(full)) if full else None,
+        })
 
-    # qc_json = panel.QC_json
-    with open(qc_json) as jf:
-        qc_dict = json.load(jf)
-        jf.close()
+    qc_dict = {"CALL_RATE": {}, "LOST_EXONS": {}}
+    qc_json = _panel_file(panel, panel.QC_json)
+    if qc_json:
+        with open(qc_json) as jf:
+            qc_dict = json.load(jf)
 
-    # disclaimers_str = panel.Disclaimers_json
-    disclaimers_dict = {
-        "genes": ".",
-        "methodology": ".",
-        "analysis": ".",
-        "lab_confirmation": ".",
-        "technical_limitations": ".",
-        "disclaimers": ".",
-    }
+    resources_record = panel_resources(panel)
 
-    # if disclaimers_str:
-    #     disclaimers_dict = json.loads(disclaimers_str)
-
-    title = "{} - configuració".format(panel_name)
     return render_template(
         "panel_configuration.html",
         panel=panel,
         qc_dict=qc_dict,
-        disclaimers_dict=disclaimers_dict,
-        display_dict=display_dict,
         subpanels=subpanels,
-        title=title,
+        stats=stats,
+        files=files,
+        resources_record=resources_record,
+        resources_rows=compare_with_current(resources_record),
+        title="{} - configuració".format(panel_name),
     )
+
+
+@wizard_bp.route("/download_panel_file", methods=["GET"])
+def download_panel_file():
+    """Download the capture or analysis BED of a panel."""
+    panel = Panel.query.filter_by(Panel_id=request.args.get("panel_name", "")).first()
+    if panel is None:
+        abort(404)
+    path = {
+        "capture": panel.Panel_capture_bed,
+        "analysis": panel.Analysis_bed,
+    }.get(request.args.get("kind"))
+    full = _panel_file(panel, path)
+    if not full:
+        abort(404)
+    return send_file(full, as_attachment=True, download_name=os.path.basename(full))
 
 
 @wizard_bp.route("/edit_analitical_report", methods=["POST"])
@@ -978,25 +1061,19 @@ def get_exon_overlap(exon_start, exon_end, region_start, region_end):
     """
     Calculate the overlap (in %) between a target region and an exon
     """
-    overlap = 0
     if region_start == "-1" or region_end == "-1":
-        return overlap
+        return 0
     exon_size = exon_end - exon_start
-    region_size = region_end - region_start
-
-    # Case 1. Whole exon inside targeted region
+    if exon_size <= 0:
+        return 0
+    # Whole exon inside targeted region
     if region_start <= exon_start and region_end >= exon_end:
-        overlap = 100
-    # Cases 2. Partial overlaps
-    else:
-        # Inner overlap
-        if region_start > exon_start and region_end < exon_end:
-            overlap = round(100 * (region_size / exon_size), 2)
-        if region_start > exon_start and region_end >= exon_end:
-            overlap = round(100 * ((exon_end - region_start) / exon_size), 2)
-        if region_start < exon_start and region_end < exon_end:
-            overlap = round(100 * ((region_end - exon_start) / exon_size), 2)
-    return overlap
+        return 100
+    # Partial overlap (also covers regions sharing the exon start/end)
+    overlap_bases = min(exon_end, region_end) - max(exon_start, region_start)
+    if overlap_bases <= 0:
+        return 0
+    return round(100 * (overlap_bases / exon_size), 2)
 
 
 def get_overlapping_genes(capture_bed, gencode_genes_gff, ann_options):
@@ -1010,6 +1087,7 @@ def get_overlapping_genes(capture_bed, gencode_genes_gff, ann_options):
 
     genes_report = {"total_genes": 0, "protein_coding": 0, "coordinates": set()}
     genes = set()
+    filter_genes = set(ann_options["filter_genes"])
     for result in c:
         gene_chr = result[4]
         gene_start = result[7]
@@ -1029,8 +1107,8 @@ def get_overlapping_genes(capture_bed, gencode_genes_gff, ann_options):
             else:
                 continue
             gene_name = info_dict["gene_name"]
-            if ann_options["filter_genes"]:
-                if not gene_name in ann_options["filter_genes"]:
+            if filter_genes:
+                if not gene_name in filter_genes:
                     continue
             gene_key = "\t".join([gene_chr, gene_start, gene_end, gene_name])
             if not gene_name in genes:
@@ -1043,75 +1121,104 @@ def get_overlapping_genes(capture_bed, gencode_genes_gff, ann_options):
 
 
 def get_gene_features(target_genes_bed, gencode_features_gff, ann_options):
-    """ """
-    exons = set()
-    isoforms = set()
+    """
+    Collect every GENCODE feature that belongs to a target gene.
+
+    Equivalent to intersecting the target genes with the whole GENCODE GFF
+    and keeping rows where the feature's gene_name is the intersected gene,
+    but done in a single filtered pass (no bedtools, no per-row parsing of
+    unrelated genes). Each output line is the 9 GFF columns plus the number
+    of bases shared with the gene interval, like bedtools' -wao.
+    """
     features_report = {
         "total_isoforms": 0,
-        "features": set(),
+        "features": [],
         "isoforms": set(),
-        "exon_number" : {}
+        "exon_number": {},
     }
 
-    a = pybedtools.BedTool(target_genes_bed)
-    b = pybedtools.BedTool(gencode_features_gff)
-    c = a.intersect(b, wao=True)
+    # gene name -> [(chrom, bed_start, bed_end)]
+    targets = defaultdict(list)
+    with open(target_genes_bed) as f:
+        for line in f:
+            tmp = line.rstrip("\n").split("\t")
+            if len(tmp) >= 4:
+                targets[tmp[3]].append((tmp[0], int(tmp[1]), int(tmp[2])))
 
+    gene_name_re = re.compile(r"(?:^|;)gene_name=([^;]*)")
     exon_number_dict = {}
+    isoforms = features_report["isoforms"]
+    features = features_report["features"]
 
-    for result in c:
-        gene = result[3]
-        feature = result[6]
-        info_dict = parse_gff_info(";", result[12])
-        exon_id = ""
-
-        transcript_id = ""
-        if "transcript_id" in info_dict:
-            m = re.match(r".*(?=\.)", info_dict["transcript_id"])
-            if m:
-                transcript_id = m.group(0)
-
-        if "exon_id" in info_dict:
-            m = re.match(r"^(.*?)\_", info_dict["exon_id"])
-            if m:
-                exon_id = m.group(1)
-
-        if feature == "exon":
-            exon_number = ""
-            if "exon_number" in info_dict:
-                exon_number = info_dict["exon_number"]
-            if not exon_id in exon_number_dict:
-                exon_number_dict[exon_id] = {}
-            
-            exon_number_dict[exon_id][transcript_id] = exon_number
-            # print(exon_id, transcript_id,  exon_number)
-        if feature == "gene" or feature == "transcript":
-            continue
-        gene_name = info_dict["gene_name"]
-        gene_type = info_dict["gene_type"]
-        if gene_type == "protein_coding":
-            if ann_options["protein_coding"] == False:
+    opener = gzip.open if str(gencode_features_gff).endswith(".gz") else open
+    with opener(gencode_features_gff, "rt") as f:
+        for line in f:
+            if line[0] == "#":
                 continue
-        elif "RNA" in gene_type:
-            if ann_options["lnc_rna"] == False:
+            result = line.rstrip("\n").split("\t")
+            if len(result) < 9:
                 continue
-        elif "pseudogene" in gene_type:
-            if ann_options["pseudogenes"] == False:
+            m = gene_name_re.search(result[8])
+            if not m:
                 continue
-        else:
-            # print(feature)
-            continue
-        # print(feature)
-        if gene == gene_name:
-            new_line = "\t".join(result[4:])
+            intervals = targets.get(m.group(1))
+            if not intervals:
+                continue
+
+            # GFF is 1-based, the gene BED intervals are used as 0-based
+            feat_start = int(result[3]) - 1
+            feat_end = int(result[4])
+            # One output line per overlapping gene interval (as bedtools -wao
+            # does); genes sharing a symbol can have several intervals.
+            overlaps = []
+            for chrom, g_start, g_end in intervals:
+                if chrom != result[0]:
+                    continue
+                overlap = min(feat_end, g_end) - max(feat_start, g_start)
+                if overlap > 0 and overlap not in overlaps:
+                    overlaps.append(overlap)
+            if not overlaps:
+                continue
+
+            feature = result[2]
+            info_dict = parse_gff_info(";", result[8])
+            exon_id = ""
+            transcript_id = ""
             if "transcript_id" in info_dict:
-                transcript_id = info_dict["transcript_id"]
-                if not transcript_id in isoforms:
-                    features_report["total_isoforms"] += 1
-                features_report["isoforms"].add(transcript_id)
-            features_report["features"].add(new_line)
+                mt = re.match(r".*(?=\.)", info_dict["transcript_id"])
+                if mt:
+                    transcript_id = mt.group(0)
+            if "exon_id" in info_dict:
+                me = re.match(r"^(.*?)\_", info_dict["exon_id"])
+                if me:
+                    exon_id = me.group(1)
+
+            if feature == "exon":
+                exon_number = info_dict.get("exon_number", "")
+                if not exon_id in exon_number_dict:
+                    exon_number_dict[exon_id] = {}
+                exon_number_dict[exon_id][transcript_id] = exon_number
+            if feature == "gene" or feature == "transcript":
+                continue
+            gene_type = info_dict.get("gene_type", "")
+            if gene_type == "protein_coding":
+                if ann_options["protein_coding"] == False:
+                    continue
+            elif "RNA" in gene_type:
+                if ann_options["lnc_rna"] == False:
+                    continue
+            elif "pseudogene" in gene_type:
+                if ann_options["pseudogenes"] == False:
+                    continue
+            else:
+                continue
+            if "transcript_id" in info_dict:
+                isoforms.add(info_dict["transcript_id"])
+            line_start = "\t".join(result[:9]) + "\t"
+            for overlap in overlaps:
+                features.append(line_start + str(overlap))
+    features_report["total_isoforms"] = len(isoforms)
     features_report["exon_number"] = exon_number_dict
-    # print("diiict")
     return features_report
 
 
@@ -1134,13 +1241,27 @@ def get_ensembl_refseq(gencode_refseq):
     return ensembl_refseq
 
 
+@lru_cache(maxsize=4)
+def _read_mane_isoforms_cached(mane_gff, mtime):
+    return _read_mane_isoforms(mane_gff)
+
+
 def read_mane_isoforms(mane_gff):
+    """Cached until the file changes; callers must not mutate the result."""
+    return _read_mane_isoforms_cached(mane_gff, os.path.getmtime(mane_gff))
+
+
+def _read_mane_isoforms(mane_gff):
     """ """
     mane_dict = defaultdict(dict)
     with gzip.open(mane_gff, "rt") as f:
         for line in f:
+            if line.startswith("#"):
+                continue
             line = line.rstrip("\n")
             tmp = line.split("\t")
+            if len(tmp) < 9:
+                continue
             info = tmp[8]
             info_dict = parse_gff_info(";", info)
 
@@ -1203,6 +1324,8 @@ def read_lrg_isoforms(lrg_txt):
     return lrg_transcripts
 
 
+# NOTE: json.dump() always uses the pure-Python encoder; for the large files
+# below json.dumps() + write() (C encoder) is several times faster.
 def annotate_accessible_genes(
     genome_version,
     capture_bed,
@@ -1232,9 +1355,7 @@ def annotate_accessible_genes(
         mane_gff = current_app.config["MANE_GRCH38"]
         chrom_sizes = current_app.config["HG38_CHROMOSOMES"]
     # Keys corresponds to ensembl transcripts, values to MANE Select/Plus clinical
-    mane_isoforms: defaultdict(dict) = read_mane_isoforms(
-        current_app.config["MANE_GRCH37"]
-    )
+    mane_isoforms: defaultdict(dict) = read_mane_isoforms(mane_gff)
 
     # Keys correspond to ensembl transcripts, values to lrg isoform
     lrg_isoforms: defaultdict(dict) = read_lrg_isoforms(
@@ -1269,6 +1390,7 @@ def annotate_accessible_genes(
     o.close()
 
     # Closest gene to each targeted region
+    closest_genes_dict = defaultdict(list)
     if ann_options["close_genes"] == True:
         closest_genes_bed, closest_genes_dict = annotate_close_genes(
             capture_bed, gencode_genes_gff, chrom_sizes, ann_options
@@ -1288,6 +1410,9 @@ def annotate_accessible_genes(
             f.close()
 
     roi_summary = bed_to_dict(capture_bed)
+
+    # Cached in-memory index (instead of one unindexed query per transcript)
+    transcript_models = get_transcript_index()["by_enst"]
 
     a = pybedtools.BedTool(all_features_bed)
     b = pybedtools.BedTool(capture_bed)
@@ -1450,9 +1575,7 @@ def annotate_accessible_genes(
             gene_structure[gene_name]["transcripts"] = defaultdict(dict)
 
         if not transcript_id in gene_structure[gene_name]["transcripts"]:
-            t_model = TranscriptModels.query.filter_by(
-                Enst_id=transcript_id_noversion
-            ).first()
+            t_model = transcript_models.get(transcript_id_noversion)
 
             external_refs = {
                 "refseq_id": ".",
@@ -1683,7 +1806,7 @@ def annotate_accessible_genes(
 
     all_panel_features_json = capture_bed.replace(".bed", ".all.panel.features.json")
     with open(all_panel_features_json, "w") as jf:
-        json.dump(roi_summary_extended, jf)
+        jf.write(json.dumps(roi_summary_extended))
 
     gene_structure, covered_isoforms = remove_non_captured_genes(gene_structure)
 
@@ -1694,7 +1817,10 @@ def annotate_accessible_genes(
 
     gene_struct_json = capture_bed.replace(".bed", ".genes.transcripts.json")
     with open(gene_struct_json, "w") as outf:
-        json.dump(new_gene_structure, outf)
+        outf.write(json.dumps(new_gene_structure))
+
+    # Compact copies used by the isoform selection page
+    write_feature_caches(gene_struct_json, new_gene_structure)
 
     annotation_report_dict["covered_isoforms"] = covered_isoforms
 
@@ -1754,8 +1880,17 @@ def annotate_close_genes(input_bed, gencode_genes, genome_chromosomes, ann_optio
         gene_name = info_dict.get("gene_name")
         gene_type = info_dict.get("gene_type")
 
-        # Check if the gene type is one of the options specified in ann_options
-        if not (gene_type in ann_options and ann_options[gene_type]):
+        # Keep the gene only when its biotype is enabled in the annotation options
+        gene_type = gene_type or ""
+        if gene_type == "protein_coding":
+            enabled = ann_options["protein_coding"]
+        elif "RNA" in gene_type:
+            enabled = ann_options["lnc_rna"]
+        elif "pseudogene" in gene_type:
+            enabled = ann_options["pseudogenes"]
+        else:
+            enabled = False
+        if not enabled:
             continue
 
         # Extract the distance to the closest gene

@@ -1,173 +1,147 @@
 {% extends "base.html" %}
+{% from "_components.html" import stepper, flash %}
 
 {% block body %}
+<div>
+  {{ stepper(3) }}
+  {{ flash() }}
 
-<div class="container-fluid rounded" style="margin-top:0px;background-color:white; width:65%">
-  <div class="stepper-wrapper" style="margin:0 auto;width:65%;">
-    <div class="stepper-item completed">
-      <div class="step-counter">1</div>
-      <div class="step-name inactive">Nou panell</div>
-    </div>
-    <div class="stepper-item completed">
-      <div class="step-counter">2</div>
-      <div class="step-name inactive">Anotació Genòmica</div>
-    </div>
-    <div class="stepper-item current">
-      <div class="step-counter">3</div>
-      <div class="step-name active">Selecció Gen-Isoforma</div>
-    </div>
-    <div class="stepper-item">
-      <div class="step-counter">4</div>
-      <div class="step-name inactive">Regions d'anàlisi</div>
-    </div>
-    <div class="stepper-item">
-      <div class="step-counter">5</div>
-      <div class="step-name inactive">Finalitza</div>
-    </div>
-  </div>
-</div>
+  <form action="configure_analysis_regions" method="POST" enctype="multipart/form-data" id="isoform_form">
+    <input type="hidden" name="panel_name" value="{{ panel_name }}">
 
-<div class="d-flex justify-content-center">
-
-  <div class="container-fluid rounded" style="margin-top:10px;margin-bottom:25px;background-color:white; width:75%">
-
-    <div class="container mt-3" style="width:100%; float:right;">
-      {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-          {% for category,message in messages %}
-          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-              <span>{{ message }}</span>
-              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                  <span aria-hidden="true">&times;</span>
-              </button>
-              <br>
-          </div>
-          {% endfor %}
-      {% endif %}
-      {% endwith %}
-    </div>
-
-    <div class="modal" tabindex="-1" role="dialog" aria-hidden="true" id="modal_d3">
-       <div class="modal-dialog" style="width:100%;max-width:1500px;">
-         <div class="modal-content">
-           <div class="modal-header">
-             <h5 class="modal-title" id="modal_isoform_header"><b></b></h5>
-             <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-               <span aria-hidden="true">&times;</span>
-             </button>
-           </div>
-           <div class="modal-body" style="margin:0 auto;">
-             <div class="modal-body" id="modal_isoform_info" style="margin:0 auto;">
-             </div>
-             <div class="modal-body" id="gene_d3" style="display:block;margin:0 auto;">
-             </div>
-             <div class="modal-body" id="gtex" style="display:block;margin:0 auto;">
-             </div>
-           </div>
-           </div>
-       </div>
-     </div>
-
-     <form action="configure_analysis_regions" method="POST" enctype="multipart/form-data" id="isoform_form">
-       <div class="container-fluid rounded" style="background-color:rgb(248, 248, 248);width:100%;padding:5px;">
-
-       <div class="row">
-         <div class="col">
-            <h2 style="display:inline-block;margin-right:10px;" class="card-title">{{ panel_name }} </h2>
-         </div>
-         <div class="input-group form-inline d-none" style="display:inline-block;">
-             <input type="text"  name="panel_name" class="form-control-plaintext p-0 d-none" value="{{ panel_name }}" placeholder="{{ panel_name }}" readonly>
-         </div>
-       </div>
-
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl">{{ panel_name }}</h1>
+        <p class="mt-1 text-sm text-slate-500">Selecciona les isoformes de cada gen que s'analitzaran. Les marcades per defecte són les MANE o canòniques.</p>
       </div>
-      <div class="container-fluid rounded" style="background-color:rgb(248, 248, 248);width:100%;padding:12px;">
-        <div class="collapse show" id ="isoform_container">
-          <div class="row">
+    </div>
 
-           <div class="container-fluid rounded" style="width:100%">
-               <table id="panel_genes_table" class="table table-striped table-bordered display nowrap" style="padding:0px;table-layout:fixed;width:100%;">
-                 <thead>
-                   <tr style="padding:0px;margin:0px;">
-                       <th style="padding:0px;display:none;">Gens</th>
-                       <th style="padding:0px;display:none;">Tipus</th>
-                       <th style="padding:4px;">Gens</th>
-                       <th style="padding:4px;">
-                         <div class="row">
-                            <div class="col-sm">
-                              GENCODE/Ensembl
-                            </div>
-                            <div class="col-sm">
-                              Exons Coberts/Totals
-                            </div>
-                            <div class="col-sm">
-                              MANE Select
-                            </div>
-                            <div class="col-sm">
-                              MANE Plus Clinical
-                            </div>
-                            <div class="col-sm">
-                              RefSeq CDS complete
-                            </div>
-                            <div class="col-sm">
-                              Altres
-                            </div>
+    <div id="isoform_container" class="mt-6">
+      <table id="panel_genes_table" class="pm-table w-full table-fixed">
+        <thead>
+          <tr>
+            <th class="hidden">Gens</th>
+            <th class="hidden">Tipus</th>
+            <th class="w-40">Gen</th>
+            <th>
+              <div class="grid grid-cols-6 gap-3">
+                <div>GENCODE/Ensembl</div>
+                <div>Exons coberts/totals</div>
+                <div>MANE Select</div>
+                <div>MANE Plus Clinical</div>
+                <div>RefSeq CDS complete</div>
+                <div>Altres</div>
+              </div>
+            </th>
+          </tr>
+        </thead>
+      </table>
+    </div>
 
-                         </div>
-                       </th>
-                   </tr>
-                 </thead>
-                </table>
-           </div>
-          </div>
-        </div>
-        <div class ="row mt-2">
-          <div class="col">
-            <button class="btn btn-primary float-right" onclick="printTable();" type="submit" href="">Següent</button>
-          </div>
-        </div>
-     </div>
-     </form>
-  </div>
-
+    <div class="mt-8 flex justify-end border-t border-slate-200 pt-5">
+      <button class="btn btn-primary min-w-32" type="submit">Següent</button>
+    </div>
+  </form>
 </div>
+
+<!-- Exon viewer -->
+<div class="pm-modal" id="modal_d3" role="dialog" aria-hidden="true">
+  <div class="pm-modal-panel max-w-[1500px]">
+    <div class="flex items-center justify-between border-b border-slate-200 px-6 py-3">
+      <h3 class="text-base" id="modal_isoform_header"></h3>
+      <button type="button" class="cursor-pointer text-xl leading-none text-slate-400 hover:text-slate-700" data-dismiss="modal" aria-label="Tanca">&times;</button>
+    </div>
+    <div class="overflow-x-auto px-6 py-5">
+      <div id="modal_isoform_info"></div>
+      <div id="gene_d3" class="relative"></div>
+      <div id="gtex" class="mt-4"></div>
+    </div>
+  </div>
+</div>
+
 {% block script %}
 
 <script>
 
   function isEmptyObject(obj){
-      return JSON.stringify(obj) === '{}'
+      return Object.keys(obj).length === 0
   }
 
-  function printTable() {
-    let table = $('panel_genes_table').DataTable();
-    let data = table.rows().nodes().to$().find("input:checked");
-    console.log(data)
-    let table_rows = document.getElementById("panel_genes_table").rows;
-  }
-
-  function changeTextButton(btn_id) {
-    button = document.getElementById(btn_id);
-    button.innterText = "- Isoformes";
+  // Toggle the +/- icon of the "isoformes" button (the collapse itself is Bootstrap's)
+  function changeTextButton(button) {
+    const icon = button.querySelector('i');
+    if (icon) {
+      icon.classList.toggle('fa-plus');
+      icon.classList.toggle('fa-minus');
+    }
   }
 
   $(document).ready(function() {
 
-    let gene_isoforms = {};
+    // Rendered server-side: avoids a second request and the race between this
+    // fetch and the table's own ajax call.
+    const gene_isoforms = {{ gene_isoforms|tojson }};
+    // Computed once: stringifying this object per transcript froze the page
+    const no_saved_selection = Object.keys(gene_isoforms).length === 0;
 
-    fetch("{{ url_for('api_bp.panel_analysis_genes', panel_name=panel_name, panel_version=panel_version) }}", {
-      method: 'GET',
-    })
-    .then(response => response.json()) // Parse the data as JSON
-    .then(data => {
-      gene_isoforms = data;
-      console.log(data);
-    })
+    // Transcripts ticked by default or by the user. A set (not the DOM) is the
+    // source of truth because deferRender only creates the rows of visited pages.
+    const selected = new Set();
+    window.toggleIsoform = function (checkbox) {
+      if (checkbox.checked) { selected.add(checkbox.value); }
+      else { selected.delete(checkbox.value); }
+    };
 
-     console.log(gene_isoforms);
+    function prepareTranscripts(data) {
+      let is_mane_found = false;
+      for (var item in data) {
+        if (data[item]["MANE_Select"] != "." && data[item]["MANE_Select"] != "" ) {
+          is_mane_found = true;
+        }
+      }
+      for (var item in data) {
+        let gene_name = data[item]['gene_name'];
+        let chosen_enst = ".";
+        if (gene_isoforms[gene_name]) {
+          chosen_enst = gene_isoforms[gene_name]["transcripts"];
+        }
+        let checked = false;
+        for (let i = 0; i < chosen_enst.length; i++) {
+          if (data[item]['transcript_id'] == chosen_enst[i]["transcript_id"]) {
+            checked = true;
+          }
+        }
+        if (data[item]['MANE_Select']) {
+          if (data[item]['MANE_Select'] != '.' && data[item]['MANE_Select'] != "") {
+            if (no_saved_selection) { checked = true; }
+          }
+          if (!is_mane_found) {
+            if (data[item]['is_canonical'] != "." && data[item]['is_canonical'] != "0") {
+              if (no_saved_selection) { checked = true; }
+            }
+            else if (data[item]['is_basic'] != "." && data[item]['is_basic'] != "0") {
+              checked = true;
+            }
+          }
+        }
+        data[item]['is_checked'] = checked ? 1 : 0;
+        if (checked) { selected.add(item); }
+      }
+      // Selected isoforms first
+      let sorted_ids = [];
+      for (var item in data) {
+        if (data[item]['is_checked']) { sorted_ids.unshift(item); }
+        else { sorted_ids.push(item); }
+      }
+      let sorted_data = {};
+      sorted_ids.forEach(function (t_id) { sorted_data[t_id] = data[t_id]; });
+      return sorted_data;
+    }
 
      var table = $('#panel_genes_table').DataTable( {
+    autoWidth: false,
      "processing":true,
+     "deferRender":true,
      "pageLength":5,
      "language": {
        "lengthMenu": "Mostra _MENU_ gens per pàgina",
@@ -179,8 +153,15 @@
      },
 
      "ajax": {
-       "url": "{{ url_for('api_bp.panel_all_gene_structure', panel_name=panel_name) }}",
-       "dataSrc": "genes",
+       "url": "{{ url_for('api_bp.panel_gene_structure_light', panel_name=panel_name) }}",
+       "dataSrc": function (json) {
+         // Default selection and ordering are computed once per gene here,
+         // not on every (re)draw.
+         json.genes.forEach(function (g) {
+           g.transcripts = prepareTranscripts(g.transcripts);
+         });
+         return json.genes;
+       },
        "type": "GET"
      },
 
@@ -192,115 +173,21 @@
        { "data": "gene_type", "visible":false},
        { "data": "gene_name",
          render:function(data) {
-          return '<div><i><b>'
-            + data
-            + '</b></i></div>'
-            + '<button type="button" class="btn btn-sm btn-outline-primary" id="button_remove_gene2">'
-            + '<i class="fas fa-trash fa-sm" style="color:dodgerblue;"></i>'
+          return $('<div class="font-semibold text-slate-900"></div>').text(data).prop('outerHTML')
+            + '<button type="button" class="mt-1 cursor-pointer text-xs text-slate-400 hover:text-red-600" title="Treu el gen del panell" aria-label="Treu el gen">'
+            + '<i class="far fa-trash-can"></i> Treu'
             + '</button>'
          },
-         "width" : "15%",
        },
-       { "data": "transcripts",
-         render:function(data, gene_name) {
+       { "data": "transcripts", "orderable": false,
+         render:function(data, type) {
+          // Sorting/filtering/type detection must not build the heavy markup
+          if (type !== 'display') {
+            return Object.keys(data).join(' ');
+          }
 
           var markup = "";
-          var select_canonical = false;
-          var selected_canonical = "";
-          var is_mane_found = false;
-          let n_transcripts = 0;
-          for (var item in data) {
-            n_transcripts++;
-            if (data[item]["MANE_Select"] != "." && data[item]["MANE_Select"] != "" ) {
-              is_mane_found = true;
-            }
-          }
-
-          count = 0;
-          for (var item in data) {
-            count ++;
-            let mane_select = ".";
-            let mane_plus_clinical = ".";
-            let refseq_cds_complete = ".";
-            let canonical = "."
-            let gene_name = data[item]['gene_name'];
-
-            if (!gene_isoforms[gene_name]) {
-            // console.log("NOT FOUND", gene_name);
-            // continue;
-            }
-
-            let chosen_enst = ".";
-            let chosen_refseq = ".";
-            let chosen_mane_select = ".";
-            let chosen_mane_plus_clinical = ".";
-            let chosen_canonical = ".";
-
-            if (gene_isoforms[gene_name]) {
-              chosen_enst = gene_isoforms[gene_name]["transcripts"]
-              chosen_refseq = gene_isoforms[gene_name]["refseq"];
-              chosen_mane_select = gene_isoforms[gene_name]["mane_select"];
-              chosen_mane_plus_clinical = gene_isoforms[gene_name]["mane_plus_clinical"];
-              chosen_canonical = gene_isoforms[gene_name]["canonical"];
-            }
-
-            let checked_tag = "";
-            let found = false;
-            for (let i=0;i<chosen_enst.length;i++) {
-              if (data[item]['transcript_id'] == chosen_enst[i]["transcript_id"]) {
-                found = true;
-                checked_tag = "checked";
-              }
-            }
-            if (data[item]['gene_name'] == "C1R") {
-              console.log(data[item]['gene_name'], "basic", data[item]['is_basic'], "is_mane_found", is_mane_found, data[item]['MANE_Select']);
-            }
-            if (data[item]['MANE_Select']) {
-              if (data[item]['MANE_Select'] != '.' && data[item]['MANE_Select'] != "") {
-                if (isEmptyObject(gene_isoforms)) {
-                  checked_tag = "checked";
-                }
-              }
-              if (!is_mane_found) {
-                if (data[item]['is_canonical'] != "." && data[item]['is_canonical'] != "0") {
-                  if (isEmptyObject(gene_isoforms)) {
-                    console.log("it is canonical", data[item]);
-                    checked_tag = "checked";
-                  }
-                }
-                else {
-                  if (data[item]['is_basic'] != "." && data[item]['is_basic'] != "0") {
-                    checked_tag = "checked";
-                  // }
-                 }
-                }
-              }
-            }
-              
-            if (checked_tag == "checked") {
-              data[item]['is_checked']  = 1;
-            }
-            else {
-              data[item]['is_checked'] = 0
-            }
-          }
-          sorted_data = [];
-          for (var item in data) {
-            if (data[item]['is_checked']) {
-              sorted_data.unshift(item);
-            }
-            else {
-              sorted_data.push(item)
-            }
-          }
-
-          sorted_data2 = {}
-          for (let idx in sorted_data) {
-            t_id = sorted_data[idx];
-            sorted_data2[t_id] = data[t_id];
-          }
-
-          data = sorted_data2;
+          let n_transcripts = Object.keys(data).length;
           count = 0;
           for (var item in data) {
             count ++;
@@ -323,18 +210,21 @@
             let chosen_canonical = ".";
             let checked_tag = "";
 
-            let test_viz = 'testViz(' + JSON.stringify(data[item]) + ');';
+            // Exons are fetched on demand; embedding every transcript's full
+            // JSON in the markup made this page huge.
+            let test_viz = `vizTranscript('${data[item]['gene_name']}', '${data[item]['transcript_id']}');`;
 
-            if (data[item]['is_checked']) {
+            if (selected.has(item)) {
               checked_tag = "checked";
             }
             if (data[item]['refseq'] != '.') {
               reseq_cds_complete = "";
               const refseq_ids = data[item]['refseq'].split(",");
-              refseq_cds_complete = '<div class="d-flex flex-wrap"><small style="font-size:12x;"><b></b></small> ';
+              refseq_cds_complete = '<div class="flex flex-wrap gap-1">';
               for (i = 0; i < refseq_ids.length; i++) {
-                id = refseq_ids[i];
-                refseq_cds_complete += `<span class="badge badge badge-secondary" style="font-size:12px;margin-bottom:1px;">${id}</span>`;
+                id = refseq_ids[i].trim();
+                if (!id) { continue; }
+                refseq_cds_complete += `<span class="badge badge-refseq">${id}</span>`;
               }
               refseq_cds_complete += '</div>';
             }
@@ -343,7 +233,7 @@
               if (data[item]['MANE_Select'] != '.' && data[item]['MANE_Select'] != "") {
                 // console.log(gene_name, data[item]['transcript_id'], data[item]['MANE_Select'])
                 mane_select = "";
-                mane_select += '<span class="badge badge badge-success" style="font-size:12px;background-color:#D4AF37">';
+                mane_select += '<span class="badge badge-mane">';
                 mane_select += data[item]['MANE_Select'] + '</span>';
               }
             }
@@ -352,7 +242,7 @@
               if (data[item]['MANE_Plus_Clinical'] != '.' && data[item]['MANE_Plus_Clinical'] != "") {
                 // console.log(gene_name, data[item]['transcript_id'], data[item]['MANE_Select'])
                 mane_plus_clinical = "";
-                mane_plus_clinical += '<span class="badge badge badge-info" style="font-size:12px;background-color:">';
+                mane_plus_clinical += '<span class="badge badge-info">';
                 mane_plus_clinical += data[item]['MANE_Plus_Clinical'] + '</span>';
               }
             }
@@ -360,35 +250,28 @@
 
 
             if (count == 2) {
-              markup += `<div class="collapse" style="padding:0px;margin:0px;" id="${data[item]['gene_name']}">`;
+              markup += `<div class="hidden" id="${data[item]['gene_name']}">`;
             }
 
             markup += `
-              <div style="padding:0px;margin:0px;">
-                  <div class="row" style="padding:0px;margin:0px;">
-                      <div class="col-sm" style="padding:0px;margin:0px;">
-                          <div class="custom-control custom-checkbox custom-control">
-                              <input type="checkbox" class="custom-control-input" name="selected_isoforms" value="${item}" id="${item}" ${checked_tag}>
-                              <label class="custom-control-label" for="${item}">
-                                <a href="#/">${item}<br></a>
-                              </label>
-                          </div>
-                      </div>
-                      <div class="col-sm" style="padding:0px;margin:0px;">
-                          <div style="font-size:15px;margin:0px;padding:0px;"><b>${data[item]['full_covered_exons']}/${data[item]['total_exons']}
-                            </b><a style="text-decoration:none" href="#/" onclick="${test_viz}"><i class="fa-solid fa-eye"></i></a></div><br>
-                      </div>
-                      <div class="col-sm" style="padding:0px;margin:1px;">${mane_select}</div>
-                      <div class="col-sm" style="padding:0px;margin:1px;">${mane_plus_clinical}</div>
-                      <div class="col-sm" style="padding:0px;margin:1px;">${refseq_cds_complete}</div>
-                      <div class="col-sm" style="padding:0px;margin:1px;">.</div>
-
-                  </div>
+              <div class="grid grid-cols-6 items-start gap-3 py-1.5">
+                <label class="flex cursor-pointer items-center gap-2" for="${item}">
+                  <input type="checkbox" name="selected_isoforms" value="${item}" id="${item}" ${checked_tag} onchange="toggleIsoform(this)">
+                  <span class="font-mono text-xs text-slate-700">${item}</span>
+                </label>
+                <div class="text-sm">
+                  <b>${data[item]['full_covered_exons']}/${data[item]['total_exons']}</b>
+                  <a class="ml-1 text-blue-600 hover:text-blue-800" href="#/" title="Visualitza els exons" onclick="${test_viz}"><i class="fa-solid fa-eye"></i></a>
+                </div>
+                <div>${mane_select}</div>
+                <div>${mane_plus_clinical}</div>
+                <div>${refseq_cds_complete}</div>
+                <div class="text-slate-400">.</div>
               </div>`;
             if (count == 1 && n_transcripts > 1) {
               markup += `
-              <a class="btn btn-outline-info btn-sm" style="padding:0px 3px 0px 3px;margin:1px;" id="button_${data[item]['gene_name']}" 
-              onclick="changeTextButton(this)" data-toggle="collapse" href="#${data[item]['gene_name']}" 
+              <a class="my-1 inline-flex items-center gap-1 rounded border border-blue-200 px-2 py-0.5 text-xs font-medium text-blue-700 no-underline hover:bg-blue-50" id="button_${data[item]['gene_name']}"
+              onclick="changeTextButton(this)" data-toggle="collapse" href="#${data[item]['gene_name']}"
               role="button" aria-expanded="false" aria-controls="${data[item]['gene_name']}"><i class="fas fa-plus fa-xs"></i> isoformes (${n_transcripts-1})</a>`;
             }
 
@@ -400,33 +283,32 @@
 
           return markup;
          },
-         "width" : "90%",
        },
      ],
      // order: [ 2, 'asc' ]
     } );
 
+    // Trash button: remove a gene (and its isoforms) from the panel
+    $('#panel_genes_table').on('click', 'button[type=button]', function () {
+      const row = table.row($(this).closest('tr'));
+      const gene = row.data();
+      if (gene && gene.transcripts) {
+        Object.keys(gene.transcripts).forEach(function (t_id) { selected.delete(t_id); });
+      }
+      row.remove().draw(false);
+    });
+
     // Handle form submission event
     $('#isoform_form').on('submit', function(e){
        var form = this;
 
-       // Encode a set of form elements from all pages as an array of names and values
-       var params = table.$('input,select').serializeArray();
-       for(var obj in params) {
-         console.log(obj);
-       }
-       // Iterate over all form elements
-       $.each(params, function(){
-          // If element doesn't exist in DOM
-          if(!$.contains(document, form[this.name])){
-             // Create a hidden element
-             $(form).append(
-                $('<input>')
-                   .attr('type', 'hidden')
-                   .attr('name', this.name)
-                   .val(this.value)
-             );
-          }
+       // Rows of pages that were never displayed have no checkboxes (deferRender),
+       // so the selection is taken from the set rather than from the DOM.
+       $(form).find('input[type=hidden][name=selected_isoforms]').remove();
+       selected.forEach(function (isoform) {
+         $(form).append(
+           $('<input>').attr('type', 'hidden').attr('name', 'selected_isoforms').val(isoform)
+         );
        });
     });
   } );
@@ -440,16 +322,33 @@
        $("#gtex").html("");
    });
 
-   function gtexIsoformExpression(gene_id, transcript_id) {
-
-     const xhttp = new XMLHttpRequest();
-     const url = 'api/gtex/expression/'+ gene_id + '/' +  transcript_id;
-     xhttp.open('GET', url, false);
-     xhttp.send();
-     return JSON.parse(xhttp.responseText);
+   // GTEx is an external service: the exon viewer must work even when it is down
+   function gtexIsoformExpression(gene_name, transcript_id) {
+     return fetch('/api/gtex/expression/' + encodeURIComponent(gene_name) + '/' + encodeURIComponent(transcript_id))
+       .then(r => (r.ok ? r.json() : []))
+       .catch(() => []);
    }
 
-   function testViz(data) {
+   function vizTranscript(gene_name, transcript_id) {
+     const url = `{{ url_for('api_bp.panel_transcript', panel_name=panel_name, gene_name='GENE_PLACEHOLDER', transcript_id='TID_PLACEHOLDER') }}`
+         .replace('GENE_PLACEHOLDER', encodeURIComponent(gene_name))
+         .replace('TID_PLACEHOLDER', encodeURIComponent(transcript_id));
+     Promise.all([
+       fetch(url).then(r => { if (!r.ok) { throw new Error(r.status); } return r.json(); }),
+       gtexIsoformExpression(gene_name, transcript_id)
+     ])
+       .then(([data, gtex]) => testViz(data, gtex))
+       .catch(err => alert("No s'han pogut carregar els exons: " + err.message));
+   }
+
+   // d3 v7 has no selection.attrs(); this keeps the call sites compact
+   function setAttrs(selection, attrs) {
+     for (const key in attrs) { selection.attr(key, attrs[key]); }
+     return selection;
+   }
+
+   function testViz(data, gtex_data) {
+     gtex_data = gtex_data || [];
 
      var modal_body = document.getElementById("gene_d3");
      modal_body.innerHTML = "";
@@ -457,8 +356,6 @@
      gene_id = data.gene_id;
      gene_name = data.gene_name;
      transcript_id = data.transcript_id;
-     console.log(gene_name + " "  + transcript_id);
-     gtex_data = gtexIsoformExpression(gene_name, transcript_id);
 
      var max_tpm = 0;
      for (var i = 0; i < gtex_data.length; i++) {
@@ -470,18 +367,21 @@
 
      var span_mane = '';
      if (data['is_mane'] == '1') {
-       span_mane = ' <span class="badge badge badge-danger" style="margin:0px;"> MANE</span>';
+       span_mane = ' <span class="badge badge-danger ml-1">MANE</span>';
      }
 
      var modal_gene_name = document.getElementById("modal_isoform_header");
      modal_gene_name.innerHTML= "<div><p><b>"+ data['gene_name'] + "</b>"+ " > " + data['transcript_id']+ span_mane + '</p></div>';
 
      var gene_d3_div = document.getElementById("gene_d3");
-     gene_d3_div.innerHTML='<div class="row"><b><p>Exons capturats al complet: </b>' + data['full_covered_exons'] + ' / '+ data['total_exons']+'</p></div>';
+     gene_d3_div.innerHTML='<p class="mb-3 text-sm"><b>Exons capturats al complet:</b> ' + data['full_covered_exons'] + ' / '+ data['total_exons']+'</p>';
 
      var gtex_div = document.getElementById("gtex");
-     gtex_div.innerHTML='<div class="row"><b><p>Expressió (GTEx V7)</p></b></div>';
+     gtex_div.innerHTML = gtex_data.length
+       ? '<p class="mb-1 text-sm font-semibold">Expressió (GTEx)</p>'
+       : '<p class="text-sm text-slate-400">Expressió GTEx no disponible</p>';
 
+     if (gtex_data.length) {
      var svg_gtex = d3.select("#gtex")
        .append("svg").attr("width", 1300)
        .attr("height", 370)
@@ -516,6 +416,7 @@
          .attr("width", x_barplot.bandwidth())
          .attr("height", function(d) { return 100 - y_barplot(d.median); })
          .attr("fill", "#69b3a2");
+     }
 
      var svg = d3.select("#gene_d3").append("svg").attr("width", 1300).attr("height", 50).append("g").style('opacity', 0);
 
@@ -532,30 +433,32 @@
      var exon_dict = {};
      var feature_data = [];
 
+     // Exon extents come from whichever features the panel was annotated with:
+     // "exon" exists only when UTRs were requested, otherwise CDS/UTR pieces are used.
+     const exon_parts = ["exon", "CDS", "five_prime_UTR", "three_prime_UTR"];
      for (var exon in data.exons) {
-       num_exons+= 1;
+       num_exons += 1;
+       let exon_start = Infinity;
+       let exon_end = 0;
        for (var feature in data.exons[exon]) {
-         if (feature != "exon") {
+         if (!exon_parts.includes(feature)) {
            continue;
          }
-         var coord = data.exons[exon][feature]['coordinates'];
-         var info = exon +" " + feature + " " +coord;
-         var coord_list = coord.split(/[:-]/);
-         var start = coord_list[1];
-         var end   = coord_list[2];
-         test_array.push(start);
-         exon_dict[start] = exon;
-         if (start < first_coordinate) {
-           first_coordinate = start;
-         }
-         if (end > last_coordinate) {
-           last_coordinate = end;
-         }
-         var size = coord_list[2]-coord_list[1];
-         exons_size+= size;
+         const coord_list = data.exons[exon][feature]['coordinates'].split(/[:-]/);
+         exon_start = Math.min(exon_start, Number(coord_list[1]));
+         exon_end = Math.max(exon_end, Number(coord_list[2]));
        }
+       if (!isFinite(exon_start)) {
+         continue;
+       }
+       test_array.push(exon_start);
+       exon_dict[exon_start] = exon;
+       first_coordinate = Math.min(first_coordinate, exon_start);
+       last_coordinate = Math.max(last_coordinate, exon_end);
+       exons_size += exon_end - exon_start;
      }
-     sorted_array = test_array.sort();
+     // numeric sort: the default sort is lexicographic ("9" > "10")
+     sorted_array = test_array.sort(function (a, b) { return a - b; });
 
      var total_spacer_size = (exons_size*0.5);
      var spacer_size = (total_spacer_size/(num_exons-1));
@@ -587,8 +490,11 @@
           if ('CDS' in data.exons[exon]){
             feature_list.push('CDS');
           }
-          else {
+          else if ('exon' in data.exons[exon]) {
             feature_list.push('exon');
+          }
+          else {
+            continue;
           }
         }
 
@@ -636,7 +542,7 @@
            y_pos = 35;
          }
 
-         svg.append("rect").attrs({x:x_pos, y:y_pos, width:size, height:height, fill:colour, stroke:"#484848"});
+         setAttrs(svg.append("rect"), {x:x_pos, y:y_pos, width:size, height:height, fill:colour, stroke:"#484848"});
 
          var x_line_limit = x_pos+size;
          if (j+1 == feature_list.length) {
@@ -646,7 +552,7 @@
          else {
            relative_pos = relative_pos+size;
          }
-         svg.append("line").style("stroke", "#484848").attrs({x1:x_pos+size, y1:40, x2:x_line_limit, y2:40})
+         setAttrs(svg.append("line").style("stroke", "#484848"), {x1:x_pos+size, y1:40, x2:x_line_limit, y2:40})
          .on('mouseover', function(d, i){
            d3.select(this).transition().duration('50').attr('opacity', '.85');
          }).on('mouseout', function(d, i){
@@ -662,7 +568,7 @@
 
      svg.selectAll("rect")
       .data(feature_data)
-      .on('mouseover', function(d, i){
+      .on('mouseover', function(event, i){
        d3.select(this).transition().duration('50').attr('opacity', '.75');
        tooltip.transition()
            .duration(200)
@@ -678,8 +584,7 @@
            .style("opacity", 0);
       });
 
-     myModal = new bootstrap.Modal(document.getElementById("modal_d3"));
-     myModal.show();
+     $('#modal_d3').modal('show');
 
      svg.transition().duration(750).ease(d3.easeLinear).style('opacity', 1);
    }

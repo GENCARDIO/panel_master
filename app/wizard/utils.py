@@ -86,13 +86,11 @@ def parse_gff_info(sep, info_field):
     :param str info_field: info field to be parsed
     :return dict info_dict: dictionary with field names as keys and field values as values
     """
-    info_list = info_field.split(";")
+    info_list = info_field.split(sep)
     info_dict = dict()
     for field in info_list:
-        tmp_field = field.split("=")
-        if len(tmp_field) > 1:
-            name = tmp_field[0]
-            value = tmp_field[1]
+        name, equals, value = field.partition("=")
+        if equals:
             info_dict[name] = value
     return info_dict
 

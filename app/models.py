@@ -1,3 +1,4 @@
+import json
 from flask import Flask
 from flask import Blueprint
 from flask_sqlalchemy import SQLAlchemy
@@ -40,6 +41,8 @@ class Panel(db.Model):
     Analysis_json = db.Column(db.String(20), nullable=True)
     Variant_analysis = db.Column(db.String(20), nullable=True)
     QC_json = db.Column(db.String(20), nullable=True)
+    # Versions of GENCODE/MANE/LRG/... used to annotate the panel (JSON)
+    Resources_json = db.Column(db.String, nullable=True)
 
     def serialize(self):
         return {
@@ -60,6 +63,7 @@ class Panel(db.Model):
             "Analysis_json": self.Analysis_json,
             "Variant_analysis": self.Variant_analysis,
             "QC_json": self.QC_json,
+            "Resources": json.loads(self.Resources_json) if self.Resources_json else None,
         }
 
 

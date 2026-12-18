@@ -1,13 +1,20 @@
 import requests
 import json
 import os
+import gzip
 from flask import Flask, current_app
 from flask import request, jsonify, make_response
 from flask_restx import Api, Resource, fields
 from flask import Blueprint
 from collections import defaultdict
 from app.models import db, Panel, Subpanel, TranscriptModels
+from app.wizard.resources import panel_resources, compare_with_current, resource_versions
 from config import Config, PANEL_DB_DATA
+from app.wizard.feature_cache import (
+    ensure_feature_caches,
+    load_light_features,
+    read_transcript,
+)
 import re
 
 api_bp = Blueprint("api_bp", __name__)
@@ -33,10 +40,11 @@ def delete_panel(panel_name):
     """
     info = {"success": "", "errors": ""}
     if request.method == "DELETE":
-        panel_name = request.form["panel_name"]
-        last_modified = ""
-        if "Last_modified" in request.form:
-            last_modified = request.form["last_modified"]
+        # The URL is authoritative; a different name in the body is refused
+        body_name = request.form.get("panel_name")
+        if body_name and body_name != panel_name:
+            info["errors"] = "El nom del panell no coincideix"
+            return make_response(jsonify(info), 400)
         panel = Panel.query.filter_by(Panel_id=panel_name).first()
         if panel:
             db.session.delete(panel)
@@ -45,10 +53,8 @@ def delete_panel(panel_name):
                 panel_name
             )
             return make_response(jsonify(info), 200)
-        else:
-            info["errors"] = ("No s'ha pogut eliminar el panell {}").format(panel_name)
-
-        return make_response(jsonify(info), 200)
+        info["errors"] = ("No s'ha pogut eliminar el panell {}").format(panel_name)
+        return make_response(jsonify(info), 404)
 
 
 @api_bp.route("/api/gene_panels/show_all", methods=["GET"])
@@ -77,10 +83,12 @@ def add_subpanel(panel):
     if not parent_panel:
         return make_response(jsonify({'error': 'Parent panel not found'}), 404)
 
-    subpanel_entry = Subpanel.query.filter_by(Subpanel_id=subpanel_name).first()
+    subpanel_entry = Subpanel.query.filter_by(
+        Subpanel_id=subpanel_name, Origin_panel_id=panel
+    ).first()
     if subpanel_entry:
         subpanel_entry.Subpanel_id=subpanel_name
-        subpanel_entry.genes=genes
+        subpanel_entry.Genes=genes
         subpanel_entry.Origin_panel_id=panel
         subpanel_entry.Origin_panel_version=panel_version
         db.session.commit()
@@ -141,13 +149,44 @@ def update_subpanel(panel_id, subpanel_id):
         if genes:
             genes = ', '.join(genes)
 
-        subpanel_entry = Subpanel.query.filter_by(Subpanel_id=old_subpanel_name).first()
+        subpanel_entry = Subpanel.query.filter_by(
+            Subpanel_id=old_subpanel_name, Origin_panel_id=panel_id
+        ).first()
         if subpanel_entry:
             subpanel_entry.Subpanel_id = new_subpanel_name
             subpanel_entry.Genes=genes
             db.session.commit()
             msg = f" Subpanel {old_subpanel_name} updated"
             return make_response(jsonify(msg), 200)
+        return make_response(jsonify({"error": "Subpanel not found"}), 404)
+
+
+@api_bp.route("/api/gene_panels/<panel_name>/resources", methods=["GET"])
+def panel_resource_versions(panel_name):
+    """
+    Versions of the annotation resources (GENCODE, MANE, LRG, ...) a panel was
+    annotated with, and how they compare with the resources installed now.
+    """
+    panel = Panel.query.filter_by(Panel_id=panel_name).first()
+    if not panel:
+        return make_response(jsonify(f"Missing gene panel {panel_name}"), 404)
+    record = panel_resources(panel)
+    comparison = compare_with_current(record)
+    return jsonify({
+        "panel": panel_name,
+        "genome_version": panel.Genome_version,
+        "recorded": record,
+        "outdated": any(r["changed"] is True for r in comparison),
+        "comparison": comparison,
+    })
+
+
+@api_bp.route("/api/resources/<path:genome_version>", methods=["GET"])
+def installed_resource_versions(genome_version):
+    """Versions of the annotation resources installed for a genome version."""
+    if genome_version not in ("GRCh37/hg19", "GRCh38/hg38"):
+        return make_response(jsonify("Unknown genome version"), 404)
+    return jsonify(resource_versions(genome_version))
 
 
 @api_bp.route("/api/gene_panels/<panel_name>/latest_version", methods=["GET"])
@@ -159,9 +198,12 @@ def latest_panel_version(panel_name):
     panels = Panel.query.filter_by(Panel_id=panel_name).all()
 
     for panel in panels:
-        panel_version = panel.Panel_version
-        if float(panel_version) >= latest_version:
-            latest_version = float(panel_version)
+        try:
+            version = float(panel.Panel_version)
+        except (TypeError, ValueError):
+            continue
+        if version >= latest_version:
+            latest_version = version
 
     panel_version = {"panel_name": panel_name, "panel_version": latest_version}
     return make_response(jsonify(panel_version), 200)
@@ -191,13 +233,10 @@ def gene_panel(panel_name, panel_version):
         new_file_path = os.path.join(PANEL_DB_DATA, panel_name, file_name)
         panel_dict[file] = new_file_path
 
-    if not panel_dict["Genes"]:
-        panel_dict = panel.serialize()
-        return make_response(jsonify(panel_dict), 200)
-
-    panel_dict["Genes"] = panel_dict["Genes"].replace(" ", "")
-    tmp = panel_dict["Genes"].split(",")
-    panel_dict["Genes"] = tmp
+    if panel_dict["Genes"]:
+        panel_dict["Genes"] = panel_dict["Genes"].replace(" ", "").split(",")
+    else:
+        panel_dict["Genes"] = []
 
     panel_dict["subpanels"] = []
     for subpanel in subpanels:
@@ -237,6 +276,8 @@ def analysis_rois(panel_name, panel_version):
         pobj = Panel.query.filter_by(
             Panel_id=panel_name, Panel_version=panel_version
         ).first()
+        if not pobj or not pobj.Analysis_json:
+            return make_response(jsonify("Panel analysis not found"), 404)
 
         analysis_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
             panel_name, os.path.basename(pobj.Analysis_json))
@@ -258,6 +299,8 @@ def panel_sel():
         if not panel_name:
             return make_response(jsonify("Missing param_name parameter"), 400)
         pobj = Panel.query.filter_by(Panel_id=panel_name).first()
+        if not pobj or not pobj.Analysis_json:
+            return make_response(jsonify("Panel analysis not found"), 404)
         # analysis_json = pobj.Analysis_json
 
         analysis_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
@@ -275,15 +318,65 @@ def panel_all_gene_structure(panel_name):
     Get all genomic features overlapping an specified gene panel
     """
     pobj = Panel.query.filter_by(Panel_id=panel_name).first()
+    if not pobj or not pobj.Features_json:
+        return make_response(jsonify("Panel or features not found"), 404)
 
     features_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
         panel_name, os.path.basename(pobj.Features_json))
 
-    # features_json = pobj.Features_json
     with open(features_json) as jf:
         data = json.load(jf)
 
     return jsonify(data)
+
+
+@api_bp.route("/api/gene_panels/<panel_name>/gene_structure_light", methods=["GET"])
+def panel_gene_structure_light(panel_name):
+    """
+    Same as panel_all_gene_structure but without exon coordinates, pre-compressed
+    (the full file can be hundreds of MB). Exons come from panel_transcript.
+    """
+    pobj = Panel.query.filter_by(Panel_id=panel_name).first()
+    if not pobj or not pobj.Features_json:
+        return make_response(jsonify("Panel or features not found"), 404)
+
+    features_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
+        panel_name, os.path.basename(pobj.Features_json))
+
+    light_path = ensure_feature_caches(features_json)[0]
+    if "gzip" in request.headers.get("Accept-Encoding", ""):
+        with open(light_path, "rb") as f:
+            body = f.read()
+        response = make_response(body)
+        response.headers["Content-Encoding"] = "gzip"
+    else:
+        with gzip.open(light_path, "rb") as f:
+            response = make_response(f.read())
+    response.headers["Content-Type"] = "application/json"
+    response.headers["Vary"] = "Accept-Encoding"
+    return response
+
+
+@api_bp.route(
+    "/api/gene_panels/<panel_name>/transcript/<gene_name>/<transcript_id>",
+    methods=["GET"],
+)
+def panel_transcript(panel_name, gene_name, transcript_id):
+    """
+    Get one transcript of a panel, including its exons
+    """
+    pobj = Panel.query.filter_by(Panel_id=panel_name).first()
+    if not pobj or not pobj.Features_json:
+        return make_response(jsonify("Panel or features not found"), 404)
+    features_json = os.path.join(
+        current_app.config["WORKING_DIRECTORY"],
+        panel_name,
+        os.path.basename(pobj.Features_json),
+    )
+    transcript = read_transcript(features_json, gene_name, transcript_id)
+    if transcript is None:
+        return make_response(jsonify("Transcript not found"), 404)
+    return jsonify(transcript)
 
 
 @api_bp.route(
@@ -299,6 +392,8 @@ def panel_analysis_genes(panel_name, panel_version):
             .filter_by(Panel_version=panel_version)
             .first()
         )
+        if not pobj or not pobj.Analysis_json or not pobj.Features_json:
+            return make_response(jsonify("Panel analysis not found"), 404)
         # analysis_json = pobj.Analysis_json
 
         analysis_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
@@ -312,8 +407,7 @@ def panel_analysis_genes(panel_name, panel_version):
         features_json = os.path.join(current_app.config['WORKING_DIRECTORY'], 
             panel_name, os.path.basename(pobj.Features_json))
 
-        with open(features_json) as jf:
-            features_data = json.load(jf)
+        features_data = load_light_features(features_json)
 
         gene_isoform_id_dict = defaultdict(dict)
 

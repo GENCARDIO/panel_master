@@ -1,0 +1,50 @@
+{# Minimum QC criteria as compact rows (label + inputs). Help text is in the tooltip.
+   Shared by panel_configuration.html and panel_wizard_step4.html; expects `qc_dict`. #}
+{% set depth_levels = ['1X', '10X', '20X', '30X', '100X', '200X', '300X', '400X'] %}
+{% set call_rate_sel = ((qc_dict['CALL_RATE'] or {}).items() | selectattr('1') | map(attribute='0') | list) %}
+{% set call_rate_current = call_rate_sel[0] if call_rate_sel else '30X' %}
+{% set lost_exons_sel = ((qc_dict['LOST_EXONS'] or {}).items() | selectattr('1') | map(attribute='0') | list) %}
+{% set lost_exons_current = lost_exons_sel[0] if lost_exons_sel else '30X' %}
+{% macro val(x) %}{{ '' if x is none or x is undefined or x == '.' else x }}{% endmacro %}
+{% macro depth_select(id, current) %}
+<select class="field w-[5.5rem] !py-1.5" id="{{ id }}" name="{{ id }}" aria-label="Profunditat">
+  {% for level in depth_levels %}
+  <option value="{{ level }}" {% if level == current %}selected{% endif %}>{{ level }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+{% macro unit_input(id, value, unit, width='w-24') %}
+<div class="input-unit {{ width }}">
+  <input type="text" inputmode="decimal" id="{{ id }}" name="{{ id }}" value="{{ val(value) }}" placeholder="—" class="!py-1.5">
+  <span>{{ unit }}</span>
+</div>
+{% endmacro %}
+{% macro row(label, help, for_id) %}
+<div class="flex items-center justify-between gap-4 py-2.5">
+  <label class="flex items-center gap-1.5 text-sm text-slate-800" for="{{ for_id }}" title="{{ help }}">
+    {{ label }} <i class="far fa-circle-question text-xs text-slate-400"></i>
+  </label>
+  <div class="flex items-center gap-2 text-sm text-slate-500">{{ caller() }}</div>
+</div>
+{% endmacro %}
+
+<div class="divide-y divide-slate-100">
+  {% call row('Call rate', 'Percentatge mínim de bases del ROI amb la profunditat indicada.', 'call_rate_perc') %}
+    {{ unit_input('call_rate_perc', qc_dict['PCT_CALL_RATE'], '%') }}<span>a</span>{{ depth_select('call_rate_filter', call_rate_current) }}
+  {% endcall %}
+  {% call row('Exons no coberts', "Percentatge mínim de l'exó que ha d'assolir la profunditat indicada.", 'lost_exons_perc') %}
+    {{ unit_input('lost_exons_perc', qc_dict['PCT_LOST_EXONS'], '%') }}<span>a</span>{{ depth_select('lost_exons_filter', lost_exons_current) }}
+  {% endcall %}
+  {% call row('Reads mínims', 'Nombre mínim de reads per mostra, en milions.', 'number_reads') %}
+    {{ unit_input('number_reads', qc_dict['N_MILLION_READS'], 'M', 'w-[12.5rem]') }}
+  {% endcall %}
+  {% call row('Cobertura mitjana', 'Profunditat mitjana mínima sobre el ROI.', 'min_coverage') %}
+    {{ unit_input('min_coverage', qc_dict['MIN_COVERAGE'], 'X', 'w-[12.5rem]') }}
+  {% endcall %}
+  {% call row('Enrichment', 'Percentatge mínim de reads dins de les regions capturades.', 'enrichment_perc') %}
+    {{ unit_input('enrichment_perc', qc_dict['PCT_ENRICHMENT'] or qc_dict['ENRICHMENT'], '%', 'w-[12.5rem]') }}
+  {% endcall %}
+  {% call row('Q30', 'Percentatge mínim de bases amb qualitat ≥ Q30.', 'q30') %}
+    {{ unit_input('q30', qc_dict['Q30'], '%', 'w-[12.5rem]') }}
+  {% endcall %}
+</div>

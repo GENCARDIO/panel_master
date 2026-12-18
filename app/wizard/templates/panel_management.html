@@ -1,79 +1,47 @@
 {% extends "base.html" %}
+{% from "_components.html" import flash %}
 
 {% block body %}
-
-<div class="d-flex justify-content-center">
-
-  <div class="container-fluid rounded" style="background-color:white; width:75%">
-    <div class = "container mt-3">
-
-      <div id="response">
-      </div>
-
-      {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-          {% for category,message in messages %}
-          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-              <span>{{ message }}</span>
-              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                  <span aria-hidden="true">&times;</span>
-              </button>
-              <br>
-          </div>
-          {% endfor %}
-      {% endif %}
-      {% endwith %}
+<div class="pt-8">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl">Panells de gens</h1>
+      <p class="mt-1 text-sm text-slate-500">Gestiona els panells i la seva configuració d'anàlisi.</p>
     </div>
-    <div class="card card-body border-0 mt-3" style="background-color:rgb(248, 248, 248);">
+    <a href="{{ url_for('wizard_bp.new_panel') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nou panell</a>
+  </div>
 
-      <!-- <h2 class="card-title">Panells de gens</h2> -->
-      <!-- <hr> -->
-      <div class="row">
-        <div class="col">
-          <a href="{{ url_for('wizard_bp.new_panel') }}" class="btn btn-primary" role="button">
-            Nou panell
-          </a>
-        </div>
-      </div>
-      <div class="collapse show" id="petition_container">
-      <div class="row" id="panel_row">
-        <div class="container-fluid pt-1 rounded mb-3 mt-3" style="width:100%">
-          <table id="panel_table" class="table table-striped" style="background-color:white;width:100;font-size:16px;">
-              <thead>
-                <tr>
-                  <th>Panell</th>
-                  <th>ELID</th>
-                  <th>Versió</th>
-                  <th>Versió genoma</th>
-                  <th>Última modificació</th>
-                  <th>Accions</th>
-                </tr>
-              </thead>
-          </table>
-        </div>
-      </div>
-      </div>
+  <div id="response" class="mt-6"></div>
+  <div class="mt-6">{{ flash() }}</div>
 
-    </div>
+  <div class="mt-2">
+    <table id="panel_table" class="pm-table">
+      <thead>
+        <tr>
+          <th>Panell</th>
+          <th>ELID</th>
+          <th>Versió</th>
+          <th>Versió genoma</th>
+          <th>Última modificació</th>
+          <th class="text-right">Accions</th>
+        </tr>
+      </thead>
+    </table>
   </div>
 </div>
+
 {% block script %}
  <script>
 
-   function panelAlert() {
-     alert('Segur que vols elminar aquest panell?');
-    }
-
    $(document).on('submit','.testForm', function(e) {
         e.preventDefault();
-        let form_data = $(this)[0];
-        let formData = new FormData(form_data);
+        let formData = new FormData(this);
         let panel_name = formData.get('panel_name');
-        console.log(panel_name);
-        let url = `/api/gene_panels/${formData.panel_name}/delete_panel`;
-        console.log(url);
+        if (!confirm(`Segur que vols eliminar el panell ${panel_name}?`)) {
+          return;
+        }
         $.ajax({
-             url: url,
+             url: `/api/gene_panels/${encodeURIComponent(panel_name)}/delete_panel`,
              data: formData,
              processData:false,
              contentType:false,
@@ -81,10 +49,20 @@
              dataType: 'json',
              success: function(resposta) {
                $('#panel_table').DataTable().ajax.reload();
-               resposta_json = resposta.success;
-               var new_data = '<div class="alert alert-success alert-dismissible fade show" role="alert"><span>' + resposta_json + '</span>' +
-               '<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>';
-               $('#response').html(new_data);
+               $('#response').html(
+                 $('<div class="alert alert-success" role="alert"></div>')
+                   .append($('<span></span>').text(resposta.success))
+                   .append('<button type="button" class="cursor-pointer text-lg leading-none opacity-60 hover:opacity-100" data-dismiss="alert" aria-label="Tanca">&times;</button>')
+               );
+             },
+             error: function(xhr) {
+               let msg = "No s'ha pogut eliminar el panell";
+               try { msg = JSON.parse(xhr.responseText).errors || msg; } catch (err) {}
+               $('#response').html(
+                 $('<div class="alert alert-danger" role="alert"></div>')
+                   .append($('<span></span>').text(msg))
+                   .append('<button type="button" class="cursor-pointer text-lg leading-none opacity-60 hover:opacity-100" data-dismiss="alert" aria-label="Tanca">&times;</button>')
+               );
              }
         });
    });
@@ -97,10 +75,11 @@
      "language": {
        "lengthMenu": "Mostra _MENU_ panells per pàgina",
        "zeroRecords": "No hi ha panells de gens",
-       "info": "Pàgina _PAGE_ of _PAGES_",
+       "info": "Pàgina _PAGE_ de _PAGES_",
        "infoEmpty": "No hi ha panells de gens",
-       "infoFiltered": "(filtrats de _MAX_ total records)",
-       "sSearch" : "Cerca:"
+       "infoFiltered": "(filtrats de _MAX_ registres)",
+       "sSearch" : "Cerca:",
+       "paginate": { "previous": "Anterior", "next": "Següent" }
      },
      "ajax": {
        "url": "/api/gene_panels/show_all",
@@ -112,8 +91,8 @@
      "columns" : [
        { "data": "Panel_id",
         render:function(data) {
-          let url= "/show_panel_configuration?panel_name=" + data;
-          return '<a href=' + url + '><b>' + data + '</b></a>';
+          let url = "/show_panel_configuration?panel_name=" + encodeURIComponent(data);
+          return $('<a></a>').attr('href', url).addClass('font-semibold').text(data).prop('outerHTML');
          }
        },
        { "data": "Elid"},
@@ -122,9 +101,9 @@
        { "data": "Last_modified"},
        { "data": "Panel_id",
          render:function(data) {
-           return '<form class="testForm">'
-             + '<input type="hidden" name="panel_name" id="panel_name" value=' + data + '>'
-             + '<button type="submit" onclick="panelAlert();" class="btn btn-sm btn-outline-secondary">Elimina</button>'
+           return '<form class="testForm text-right">'
+             + $('<input type="hidden" name="panel_name">').val(data).prop('outerHTML')
+             + '<button type="submit" class="btn btn-secondary btn-sm hover:!border-red-300 hover:!bg-red-50 hover:!text-red-700"><i class="far fa-trash-can"></i> Elimina</button>'
              + '</form>'
          },
          "width" : "15%",

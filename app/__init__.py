@@ -24,4 +24,14 @@ def create_app():
     app.register_blueprint(api_bp)
     app.register_blueprint(wizard_bp)
 
+    # Add PANELS.RESOURCES_JSON when missing and backfill resource provenance
+    from app.models import Panel
+    from app.wizard.resources import ensure_schema_and_backfill
+
+    with app.app_context():
+        try:
+            ensure_schema_and_backfill(db, Panel)
+        except Exception:
+            app.logger.exception("Could not migrate/backfill panel resource metadata")
+
     return app

@@ -33,3 +33,12 @@ services:
         APP_PORT: "8000"
         FLASK_RUN_HOST: "172.16.78.81:8000"
 ```
+## Front-end styling
+
+The UI uses Tailwind CSS (v4). The compiled stylesheet `app/wizard/static/css/tailwind.css` is committed;
+rebuild it after changing templates or `app/wizard/tailwind/input.css` with the
+[standalone Tailwind CLI](https://github.com/tailwindlabs/tailwindcss/releases) (no Node needed):
+
+    TAILWIND_BIN=/path/to/tailwindcss app/wizard/tailwind/build.sh
+
+All JS/CSS dependencies are vendored in `app/wizard/static/vendor/` (no CDNs).

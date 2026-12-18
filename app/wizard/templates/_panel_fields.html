@@ -1,0 +1,82 @@
+{# Panel settings shared by step 4 and the configuration page.
+   Context: panel, display_dict, subpanels, show_elid (optional). #}
+{% set va = (panel.Variant_analysis or 'germline') | lower %}
+<section>
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h1 class="text-2xl">{{ panel.Panel_id }}</h1>
+    <span class="text-sm text-slate-500">Última modificació: {{ panel.Last_modified }}</span>
+  </div>
+
+  <h2 class="section-title mt-8">General</h2>
+  <div class="grid gap-4 md:grid-cols-12">
+    <div class="md:col-span-4">
+      <label class="label" for="panel_name">Nom</label>
+      <input type="text" id="panel_name" value="{{ panel.Panel_id }}" name="panel_name" class="field">
+    </div>
+    <div class="md:col-span-2">
+      <label class="label" for="panel_version">Versió</label>
+      <input type="text" id="panel_version" value="{{ panel.Panel_version }}" name="panel_version" class="field">
+    </div>
+    {% if show_elid %}
+    <div class="md:col-span-2">
+      <label class="label" for="elid">ELID</label>
+      <input type="text" id="elid" value="{{ panel.Elid }}" name="elid" class="field">
+    </div>
+    {% endif %}
+    <div class="md:col-span-{{ 4 if show_elid else 6 }}">
+      <label class="label" for="panel_bed">BED de captura</label>
+      <input type="text" value="{{ display_dict['capture_bed'] }}" name="panel_bed" class="field" id="panel_bed" lang="ca">
+    </div>
+    {% if display_dict['analysis_bed'] and not show_elid %}
+    <div class="md:col-span-6">
+      <label class="label" for="analysis_bed">BED d'anàlisi</label>
+      <input type="text" value="{{ display_dict['analysis_bed'] }}" class="field" id="analysis_bed" readonly>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="mt-6 grid gap-6 md:grid-cols-2">
+    <div>
+      <span class="label">Versió del genoma</span>
+      <div class="flex gap-6">
+        <label class="check"><input type="radio" name="genome_version" value="GRCh37/hg19" id="hg19" {% if panel.Genome_version == "GRCh37/hg19" %}checked{% endif %}> GRCh37/hg19</label>
+        <label class="check"><input type="radio" name="genome_version" value="GRCh38/hg38" id="hg38" {% if panel.Genome_version == "GRCh38/hg38" %}checked{% endif %}> GRCh38/hg38</label>
+      </div>
+    </div>
+    <div>
+      <span class="label">Anàlisi de variants</span>
+      <div class="flex gap-6">
+        <label class="check"><input type="radio" name="variant_analysis" value="germline" id="germline" {% if va != "somatic" %}checked{% endif %}> Germinal</label>
+        <label class="check"><input type="radio" name="variant_analysis" value="somatic" id="somatic" {% if va == "somatic" %}checked{% endif %}> Somàtic</label>
+      </div>
+    </div>
+  </div>
+
+  {% if show_elid %}
+  <div class="mt-6">
+    <a class="btn btn-outline btn-sm" href="/annotation_results?panel_name={{ panel.Panel_id | urlencode }}"><i class="fas fa-magnifying-glass"></i> Revisa isoformes</a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="mt-10">
+  <div class="flex items-center justify-between">
+    <h2 class="section-title mb-0">Subpanells</h2>
+    <button type="button" class="btn btn-outline btn-sm" disabled title="Properament"><i class="fas fa-plus"></i> subpanell</button>
+  </div>
+  <table id="subpanels_table" class="pm-table mt-3 w-full">
+    <thead>
+      <tr><th class="w-44">Subpanell</th><th>Gens</th><th class="w-40">Client/Projecte</th></tr>
+    </thead>
+    <tbody>
+      {% for subpanel in subpanels %}
+      {% set n_genes = (subpanel.Genes.split(',') | length) if subpanel.Genes else 0 %}
+      <tr>
+        <td class="font-medium">{{ subpanel.Subpanel_id }}</td>
+        <td><details><summary class="cursor-pointer text-blue-700">Veure ({{ n_genes }})</summary><p class="mt-1 break-words text-xs text-slate-600">{{ subpanel.Genes }}</p></details></td>
+        <td>{{ subpanel.Project }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
